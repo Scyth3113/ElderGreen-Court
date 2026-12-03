@@ -1,0 +1,12 @@
+/* User_Bookings.css */
+.card {
+    border-radius: 12px;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+.card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.08) !important;
+}
+.nav-tabs .nav-link.active {
+    border-bottom: 3px solid #198754;
+}

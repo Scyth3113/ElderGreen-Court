@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manage Courts - COURT OF APPEAL</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="Admin_style.css">
+</head>
+
+<body class="d-flex flex-column min-vh-100">
+
+<ul class="nav justify-content-center bg-success py-2 fs-5">
+    <li class="nav-item"><a class="nav-link text-white" href="Admin_DashBoard.html">Dashboard</a></li>
+    <li class="nav-item"><a class="nav-link text-white" href="Manage_Venues.html">Venues</a></li>
+    <li class="nav-item"><a class="nav-link active fw-bold text-white" href="Manage_Courts.html">Manage Courts</a></li>
+    <li class="nav-item"><a class="nav-link text-white" href="Manage_OpenPlay.html">Open Play</a></li>
+    <li class="nav-item"><a class="nav-link text-white" href="Manage_Bookings.html">Bookings</a></li>
+    <li class="nav-item"><a class="nav-link text-white" href="Manage_Schedules.html">Schedules</a></li>
+    <li class="nav-item"><a class="nav-link text-white" href="Logout.php">Logout</a></li>
+</ul>
+
+<div class="container py-5">
+    <h2 class="fw-bold">Manage Courts</h2>
+    <p class="text-muted">Add, update, and manage your pickleball courts across branches.</p>
+
+    <div id="alertBox"></div>
+
+    <div class="d-flex justify-content-between align-items-center my-4">
+        <h4>Registered Courts</h4>
+        <button class="btn btn-success" data-bs-toggle="modal" data-bs-target="#addCourtModal">+ Add New Court</button>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table table-bordered table-hover bg-white">
+            <thead class="table-success">
+                <tr>
+                    <th>Court ID</th>
+                    <th>Court Name</th>
+                    <th>Branch</th>
+                    <th>Sport</th>
+                    <th>Off-Peak / Peak Rate</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody id="courtsTableBody">
+                <tr><td colspan="7" class="text-center py-3 text-muted">Loading courts...</td></tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Add Court Modal -->
+<div class="modal fade" id="addCourtModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-success text-white">
+                <h5 class="modal-title">Add New Court</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form action="Manage_Courts.php" method="POST">
+                    <input type="hidden" name="csrf_token" class="csrf-token-field" value="">
+                    <input type="hidden" name="action" value="create">
+                    <div class="mb-3">
+                        <label class="form-label">Branch / Location</label>
+                        <select class="form-select venue-dropdown" name="venue_id" required></select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Court Name</label>
+                        <input type="text" class="form-control" name="court_name" placeholder="e.g., Court 01" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Sport Type</label>
+                        <select class="form-select" name="sport_type" required>
+                            <option value="Pickleball" selected>Pickleball</option>
+                            <option value="Badminton">Badminton</option>
+                            <option value="Tennis">Tennis</option>
+                        </select>
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-6">
+                            <label class="form-label">Off-Peak Rate (&#8369;)</label>
+                            <input type="number" step="0.01" min="0" class="form-control" name="hourly_rate" placeholder="350.00" required>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label">Peak Rate (&#8369;)</label>
+                            <input type="number" step="0.01" min="0" class="form-control" name="peak_rate" placeholder="430.00" required>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Status</label>
+                        <select class="form-select" name="status" required>
+                            <option value="Available">Available</option>
+                            <option value="Unavailable">Unavailable</option>
+                            <option value="Maintenance">Under Maintenance</option>
+                        </select>
+                    </div>
+                    <button type="submit" class="btn btn-success w-100">Add Court</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Edit Court Modal -->
+<div class="modal fade" id="editCourtModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title">Edit Court</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form action="Manage_Courts.php" method="POST">
+                    <input type="hidden" name="csrf_token" class="csrf-token-field" value="">
+                    <input type="hidden" name="action" value="update">
+                    <input type="hidden" name="court_id" id="editCourtId">
+                    <div class="mb-3">
+                        <label class="form-label">Branch / Location</label>
+                        <select class="form-select venue-dropdown" id="editVenueId" name="venue_id" required></select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Court Name</label>
+                        <input type="text" class="form-control" id="editCourtName" name="court_name" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Sport Type</label>
+                        <select class="form-select" id="editSportType" name="sport_type" required>
+                            <option value="Pickleball">Pickleball</option>
+                            <option value="Badminton">Badminton</option>
+                            <option value="Tennis">Tennis</option>
+                        </select>
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-6">
+                            <label class="form-label">Off-Peak Rate (&#8369;)</label>
+                            <input type="number" step="0.01" min="0" class="form-control" id="editHourlyRate" name="hourly_rate" required>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label">Peak Rate (&#8369;)</label>
+                            <input type="number" step="0.01" min="0" class="form-control" id="editPeakRate" name="peak_rate" required>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Status</label>
+                        <select class="form-select" id="editCourtStatus" name="status" required>
+                            <option value="Available">Available</option>
+                            <option value="Unavailable">Unavailable</option>
+                            <option value="Maintenance">Under Maintenance</option>
+                        </select>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100">Save Changes</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<footer class="bg-success text-white text-center py-4 mt-auto">
+    <p class="mb-0">&copy; 2026 COURT OF APPEAL. All rights reserved.</p>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="js/app.js"></script>
+<script src="js/admin_courts.js"></script>
+</body>
+</html>

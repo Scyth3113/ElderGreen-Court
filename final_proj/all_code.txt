@@ -1,0 +1,4100 @@
+﻿=== C:\xampp\htdocs\final_proj\js\admin_bookings.js ===
+// js/admin_bookings.js
+document.addEventListener("DOMContentLoaded", () => {
+    fetch("Manage_Bookings.php?api=1")
+        .then(r => r.json())
+        .then(data => {
+            const body = document.getElementById("adminBookingsBody");
+            const list = data.bookings || [];
+            body.innerHTML = list.length === 0
+                ? `<tr><td colspan="8" class="text-center py-3 text-muted">No bookings found.</td></tr>`
+                : list.map(b => `
+                    <tr>
+                        <td class="fw-bold">${escapeHtml(b.booking_ref)}</td>
+                        <td>${escapeHtml(b.first_name || b.username)}</td>
+                        <td>${escapeHtml(b.venue_name)} - ${escapeHtml(b.court_name)}</td>
+                        <td>${escapeHtml(b.reservation_date)}</td>
+                        <td>${escapeHtml(b.start_time)} - ${escapeHtml(b.end_time)}</td>
+                        <td>&#8369;${Number(b.total_amount).toFixed(2)} (${escapeHtml(b.payment_method || "Paid")})</td>
+                        <td><span class="badge bg-success">${escapeHtml(b.status)}</span></td>
+                        <td>
+                            <form action="Manage_Bookings.php" method="POST" class="d-inline">
+                                <input type="hidden" name="reservation_id" value="${b.reservation_id}">
+                                <button name="status" value="Confirmed" class="btn btn-success btn-sm">Confirm</button>
+                                <button name="status" value="Cancelled" class="btn btn-danger btn-sm">Cancel</button>
+                            </form>
+                        </td>
+                    </tr>`).join("");
+        });
+});
+
+=== C:\xampp\htdocs\final_proj\js\admin_courts.js ===
+// js/admin_courts.js
+document.addEventListener("DOMContentLoaded", () => {
+    fetch("Manage_Courts.php?api=1")
+        .then(r => r.json())
+        .then(data => {
+            const body = document.getElementById("courtsTableBody");
+            const list = data.courts || [];
+            body.innerHTML = list.length === 0
+                ? `<tr><td colspan="7" class="text-center py-3 text-muted">No courts found.</td></tr>`
+                : list.map(c => `
+                    <tr>
+                        <td>${c.court_id}</td>
+                        <td class="fw-bold">${escapeHtml(c.court_name)}</td>
+                        <td>${escapeHtml(c.venue_name)}</td>
+                        <td>${escapeHtml(c.sport_type)}</td>
+                        <td>&#8369;${Number(c.hourly_rate).toFixed(2)} / &#8369;${Number(c.peak_rate || c.hourly_rate).toFixed(2)}</td>
+                        <td><span class="badge bg-success">${escapeHtml(c.status)}</span></td>
+                        <td>
+                            <button class="btn btn-primary btn-sm edit-court-btn"
+                                data-id="${c.court_id}" data-venue="${c.venue_id}" data-name="${escapeHtml(c.court_name)}"
+                                data-sport="${escapeHtml(c.sport_type)}" data-rate="${c.hourly_rate}" data-peak="${c.peak_rate || c.hourly_rate}"
+                                data-status="${escapeHtml(c.status)}">Edit</button>
+                            <form action="Manage_Courts.php" method="POST" class="d-inline" onsubmit="return confirm('Delete this court?')">
+                                <input type="hidden" name="action" value="delete">
+                                <input type="hidden" name="court_id" value="${c.court_id}">
+                                <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+                            </form>
+                        </td>
+                    </tr>`).join("");
+
+            document.querySelectorAll(".edit-court-btn").forEach(btn => {
+                btn.addEventListener("click", () => {
+                    document.getElementById("editCourtId").value = btn.dataset.id;
+                    document.getElementById("editVenueId").value = btn.dataset.venue;
+                    document.getElementById("editCourtName").value = btn.dataset.name;
+                    document.getElementById("editSportType").value = btn.dataset.sport;
+                    document.getElementById("editHourlyRate").value = btn.dataset.rate;
+                    document.getElementById("editPeakRate").value = btn.dataset.peak;
+                    document.getElementById("editCourtStatus").value = btn.dataset.status;
+                    new bootstrap.Modal(document.getElementById("editCourtModal")).show();
+                });
+            });
+        });
+});
+
+=== C:\xampp\htdocs\final_proj\js\admin_dashboard.js ===
+// js/admin_dashboard.js
+document.addEventListener("DOMContentLoaded", () => {
+    fetch("Admin_DashBoard.php?api=1")
+        .then(r => r.json())
+        .then(data => {
+            const s = data.stats || {};
+            document.getElementById("statCourts").textContent = s.courts ?? 0;
+            document.getElementById("statVenuesSub").textContent = `${s.venues ?? 0} venues`;
+            document.getElementById("statAvailableCourts").textContent = s.available_courts ?? 0;
+            document.getElementById("statBookings").textContent = s.active_bookings ?? 0;
+            document.getElementById("statPendingSub").textContent = `${s.pending_bookings ?? 0} pending review`;
+            document.getElementById("statUsers").textContent = s.players ?? 0;
+
+            const body = document.getElementById("recentBookingsBody");
+            const list = data.recent_bookings || [];
+            body.innerHTML = list.length === 0
+                ? `<tr><td colspan="6" class="text-center text-muted py-3">No recent reservations.</td></tr>`
+                : list.map(r => `
+                    <tr>
+                        <td>${escapeHtml(r.booking_ref)}</td>
+                        <td>${escapeHtml(r.username)}</td>
+                        <td>${escapeHtml(r.venue_name)} - ${escapeHtml(r.court_name)}</td>
+                        <td>${escapeHtml(r.reservation_date)}</td>
+                        <td>${escapeHtml(r.start_time)} - ${escapeHtml(r.end_time)}</td>
+                        <td><span class="badge bg-success">${escapeHtml(r.status)}</span></td>
+                    </tr>`).join("");
+        });
+});
+
+=== C:\xampp\htdocs\final_proj\js\admin_openplay.js ===
+// js/admin_openplay.js
+document.addEventListener("DOMContentLoaded", () => {
+    fetch("Manage_OpenPlay.php?api=1")
+        .then(r => r.json())
+        .then(data => {
+            const body = document.getElementById("openPlayAdminBody");
+            const list = data.sessions || [];
+            body.innerHTML = list.length === 0
+                ? `<tr><td colspan="7" class="text-center py-3 text-muted">No Open Play sessions scheduled.</td></tr>`
+                : list.map(s => `
+                    <tr>
+                        <td class="fw-bold">${escapeHtml(s.title)}</td>
+                        <td>${escapeHtml(s.session_type)}</td>
+                        <td>${escapeHtml(s.venue_name)} - ${escapeHtml(s.court_name)}</td>
+                        <td>${s.session_date} (${s.start_time}-${s.end_time})</td>
+                        <td>${s.joined_slots} / ${s.max_capacity}</td>
+                        <td>&#8369;${Number(s.price_per_slot).toFixed(2)}</td>
+                        <td>
+                            <button class="btn btn-info btn-sm text-white roster-btn" data-id="${s.session_id}" data-title="${escapeHtml(s.title)}">Roster</button>
+                            <button class="btn btn-primary btn-sm edit-op-btn"
+                                data-id="${s.session_id}" data-court="${s.court_id}" data-title="${escapeHtml(s.title)}"
+                                data-type="${escapeHtml(s.session_type)}" data-date="${s.session_date}"
+                                data-start="${s.start_time}" data-end="${s.end_time}"
+                                data-cap="${s.max_capacity}" data-price="${s.price_per_slot}">Edit</button>
+                            <form action="Manage_OpenPlay.php" method="POST" class="d-inline" onsubmit="return confirm('Delete this session?')">
+                                <input type="hidden" name="action" value="delete">
+                                <input type="hidden" name="session_id" value="${s.session_id}">
+                                <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+                            </form>
+                        </td>
+                    </tr>`).join("");
+
+            document.querySelectorAll(".edit-op-btn").forEach(btn => {
+                btn.addEventListener("click", () => {
+                    document.getElementById("editSessionId").value = btn.dataset.id;
+                    document.getElementById("editSessionTitle").value = btn.dataset.title;
+                    document.getElementById("editSessionType").value = btn.dataset.type;
+                    document.getElementById("editSessionCourt").value = btn.dataset.court;
+                    document.getElementById("editSessionDate").value = btn.dataset.date;
+                    document.getElementById("editSessionStart").value = btn.dataset.start;
+                    document.getElementById("editSessionEnd").value = btn.dataset.end;
+                    document.getElementById("editSessionCapacity").value = btn.dataset.cap;
+                    document.getElementById("editSessionPrice").value = btn.dataset.price;
+                    new bootstrap.Modal(document.getElementById("editOpenPlayModal")).show();
+                });
+            });
+
+            document.querySelectorAll(".roster-btn").forEach(btn => {
+                btn.addEventListener("click", () => {
+                    document.getElementById("participantsModalTitle").textContent = `Roster: ${btn.dataset.title}`;
+                    fetch(`Manage_OpenPlay.php?api=1&participants_for=${btn.dataset.id}`)
+                        .then(r => r.json())
+                        .then(pData => {
+                            const pList = pData.participants || [];
+                            document.getElementById("participantsModalBody").innerHTML = pList.length === 0
+                                ? `<p class="text-muted mb-0">No players have joined this session yet.</p>`
+                                : `<table class="table table-sm"><thead><tr><th>Ref</th><th>Player</th><th>Slots</th><th>Guests</th><th>Action</th></tr></thead><tbody>` +
+                                  pList.map(p => `<tr>
+                                      <td>${escapeHtml(p.booking_ref)}</td>
+                                      <td>${escapeHtml(p.first_name || p.username)}</td>
+                                      <td>${p.slots_reserved}</td>
+                                      <td>${escapeHtml(p.guest_names || "-")}</td>
+                                      <td>
+                                          <form action="Manage_OpenPlay.php" method="POST" class="d-inline">
+                                              <input type="hidden" name="action" value="remove_participant">
+                                              <input type="hidden" name="participant_id" value="${p.participant_id}">
+                                              <button type="submit" class="btn btn-outline-danger btn-sm">Remove</button>
+                                          </form>
+                                      </td>
+                                  </tr>`).join("") + `</tbody></table>`;
+                            new bootstrap.Modal(document.getElementById("participantsModal")).show();
+                        });
+                });
+            });
+        });
+});
+
+=== C:\xampp\htdocs\final_proj\js\admin_schedules.js ===
+// js/admin_schedules.js
+document.addEventListener("DOMContentLoaded", () => {
+    fetch("Home.php?api=1")
+        .then(r => r.json())
+        .then(d => {
+            const sel = document.getElementById("scheduleCourtSelect");
+            if (sel) {
+                sel.innerHTML = (d.courts || []).map(c =>
+                    `<option value="${c.court_id}">${escapeHtml(c.venue_name)} - ${escapeHtml(c.court_name)}</option>`
+                ).join("");
+            }
+        });
+
+    fetch("Manage_Schedules.php?api=1")
+        .then(r => r.json())
+        .then(data => {
+            const body = document.getElementById("schedulesTableBody");
+            const list = data.schedules || [];
+            body.innerHTML = list.length === 0
+                ? `<tr><td colspan="7" class="text-center py-3 text-muted">No custom schedules or maintenance blocks configured.</td></tr>`
+                : list.map(s => `
+                    <tr>
+                        <td>${escapeHtml(s.venue_name)} - ${escapeHtml(s.court_name)}</td>
+                        <td>${escapeHtml(s.schedule_date)}</td>
+                        <td>${escapeHtml(s.start_time)}</td>
+                        <td>${escapeHtml(s.end_time)}</td>
+                        <td><span class="badge bg-warning text-dark">${escapeHtml(s.status)}</span></td>
+                        <td>${escapeHtml(s.reason || "-")}</td>
+                        <td>
+                            <form action="Manage_Schedules.php" method="POST" class="d-inline">
+                                <input type="hidden" name="action" value="delete">
+                                <input type="hidden" name="schedule_id" value="${s.schedule_id}">
+                                <button type="submit" class="btn btn-danger btn-sm">Remove</button>
+                            </form>
+                        </td>
+                    </tr>`).join("");
+        });
+});
+
+=== C:\xampp\htdocs\final_proj\js\admin_venues.js ===
+// js/admin_venues.js
+document.addEventListener("DOMContentLoaded", () => {
+    fetch("Manage_Venues.php?api=1")
+        .then(r => r.json())
+        .then(data => {
+            const body = document.getElementById("venuesTableBody");
+            const list = data.venues || [];
+            body.innerHTML = list.length === 0
+                ? `<tr><td colspan="6" class="text-center py-3 text-muted">No venues registered.</td></tr>`
+                : list.map(v => `
+                    <tr>
+                        <td>${v.venue_id}</td>
+                        <td class="fw-bold">${escapeHtml(v.venue_name)}</td>
+                        <td>${escapeHtml(v.location)}</td>
+                        <td>${escapeHtml(v.contact_number || "-")}</td>
+                        <td>${v.courts_count}</td>
+                        <td>
+                            <button class="btn btn-primary btn-sm edit-venue-btn"
+                                data-id="${v.venue_id}" data-name="${escapeHtml(v.venue_name)}"
+                                data-loc="${escapeHtml(v.location)}" data-contact="${escapeHtml(v.contact_number || "")}">Edit</button>
+                            <form action="Manage_Venues.php" method="POST" class="d-inline" onsubmit="return confirm('Delete this venue?')">
+                                <input type="hidden" name="action" value="delete">
+                                <input type="hidden" name="venue_id" value="${v.venue_id}">
+                                <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+                            </form>
+                        </td>
+                    </tr>`).join("");
+
+            document.querySelectorAll(".edit-venue-btn").forEach(btn => {
+                btn.addEventListener("click", () => {
+                    document.getElementById("editVenueId").value = btn.dataset.id;
+                    document.getElementById("editVenueName").value = btn.dataset.name;
+                    document.getElementById("editVenueLocation").value = btn.dataset.loc;
+                    document.getElementById("editVenueContact").value = btn.dataset.contact;
+                    new bootstrap.Modal(document.getElementById("editVenueModal")).show();
+                });
+            });
+        });
+});
+
+=== C:\xampp\htdocs\final_proj\js\app.js ===
+// js/app.js - Shared bootstrap, dynamic DB venues/rates, CSRF & URL alerts
+document.addEventListener("DOMContentLoaded", () => {
+    const params = new URLSearchParams(window.location.search);
+    const alertBox = document.getElementById("alertBox");
+    if (alertBox) {
+        if (params.get("success")) {
+            alertBox.innerHTML = `<div class="alert alert-success alert-dismissible fade show">${escapeHtml(params.get("success"))}<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>`;
+        } else if (params.get("error")) {
+            alertBox.innerHTML = `<div class="alert alert-danger alert-dismissible fade show">${escapeHtml(params.get("error"))}<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>`;
+        }
+    }
+
+    fetch("Home.php?api=1")
+        .then(r => r.json())
+        .then(data => {
+            document.querySelectorAll(".csrf-token-field").forEach(el => el.value = data.csrf_token || "");
+
+            const welcomeBadge = document.getElementById("welcomeBadge");
+            if (welcomeBadge && data.full_name) {
+                welcomeBadge.textContent = `Welcome Back, ${data.full_name}!`;
+            }
+
+            // Populate public branches dropdown (Home.html)
+            const pubMenu = document.getElementById("publicBranchesDropdown");
+            if (pubMenu && Array.isArray(data.venues)) {
+                pubMenu.innerHTML = data.venues.map(v =>
+                    `<li><a class="dropdown-item" href="Login.html">${escapeHtml(v.venue_name)}</a></li>`
+                ).join("") + `<li><hr class="dropdown-divider"></li><li><a class="dropdown-item" href="Login.html">Sign in to Book a Branch</a></li>`;
+            }
+
+            // Populate player nav branches dropdown (User_Home.html)
+            const navMenu = document.getElementById("navBranchesMenu");
+            if (navMenu && Array.isArray(data.venues)) {
+                navMenu.innerHTML = data.venues.map(v =>
+                    `<li><a class="dropdown-item" href="Book_Court.html?venue_id=${v.venue_id}">${escapeHtml(v.venue_name)}</a></li>`
+                ).join("") + `<li><hr class="dropdown-divider"></li><li><a class="dropdown-item" href="Book_Court.html">View All Venues & Courts</a></li>`;
+            }
+
+            // Populate all .venue-dropdown selects dynamically from Venues table
+            document.querySelectorAll(".venue-dropdown").forEach(sel => {
+                const includeAll = sel.dataset.includeAll === "true";
+                const placeholder = sel.dataset.placeholder;
+                const currentVal = sel.value || params.get("venue_id") || "";
+                let opts = "";
+                if (includeAll) opts += `<option value="all">All Branches</option>`;
+                if (placeholder) opts += `<option value="">${escapeHtml(placeholder)}</option>`;
+                (data.venues || []).forEach(v => {
+                    opts += `<option value="${v.venue_id}">${escapeHtml(v.venue_name)}</option>`;
+                });
+                sel.innerHTML = opts;
+                if (currentVal) sel.value = currentVal;
+            });
+
+            // Populate all .court-select dropdowns dynamically from Courts table
+            document.querySelectorAll(".court-select").forEach(sel => {
+                sel.innerHTML = (data.courts || []).map(c =>
+                    `<option value="${c.court_id}">${escapeHtml(c.venue_name)} - ${escapeHtml(c.court_name)} (${escapeHtml(c.sport_type)})</option>`
+                ).join("");
+            });
+
+            // Populate Court_Rates.html dynamically from Courts & Venues tables
+            const ratesBody = document.getElementById("ratesTableBody");
+            if (ratesBody && Array.isArray(data.courts)) {
+                if (data.courts.length === 0) {
+                    ratesBody.innerHTML = `<tr><td colspan="5" class="text-center py-4 text-muted">No courts found in database.</td></tr>`;
+                } else {
+                    ratesBody.innerHTML = data.courts.map(c => `
+                        <tr>
+                            <td class="fw-semibold">${escapeHtml(c.venue_name)}</td>
+                            <td>${escapeHtml(c.court_name)} <span class="badge bg-light text-dark border">${escapeHtml(c.sport_type)}</span></td>
+                            <td>&#8369;${Number(c.hourly_rate).toFixed(2)} / hr</td>
+                            <td>&#8369;${Number(c.peak_rate || c.hourly_rate).toFixed(2)} / hr</td>
+                            <td><a href="Book_Court.html?venue_id=${c.venue_id}" class="btn btn-outline-success btn-sm">Book Now</a></td>
+                        </tr>
+                    `).join("");
+                }
+            }
+        })
+        .catch(() => {});
+});
+
+function escapeHtml(str) {
+    return String(str ?? "").replace(/[&<>"']/g, m => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    }[m]));
+}
+
+=== C:\xampp\htdocs\final_proj\js\bookings.js ===
+// js/bookings.js
+document.addEventListener("DOMContentLoaded", () => {
+    fetch("Booking.php?api=1")
+        .then(r => r.json())
+        .then(data => {
+            const courts = data.court_reservations || [];
+            const ops    = data.open_play_bookings || [];
+
+            const activeCourts = courts.filter(c => c.status === "Confirmed" || c.status === "Pending");
+            const activeOps    = ops.filter(o => o.status === "Joined");
+
+            document.getElementById("countCourts").textContent = activeCourts.length;
+            document.getElementById("countOpenPlay").textContent = activeOps.length;
+
+            const courtsEl = document.getElementById("upcomingCourtsList");
+            courtsEl.innerHTML = activeCourts.length === 0
+                ? `<div class="col-12 text-center py-4 text-muted">No active private court reservations.</div>`
+                : activeCourts.map(c => `
+                    <div class="col-md-6">
+                        <div class="card shadow-sm border-0">
+                            <div class="card-body">
+                                <div class="d-flex justify-content-between">
+                                    <span class="badge bg-success">${escapeHtml(c.status)}</span>
+                                    <small class="text-muted fw-bold">${escapeHtml(c.booking_ref)}</small>
+                                </div>
+                                <h5 class="fw-bold mt-2">${escapeHtml(c.venue_name)} - ${escapeHtml(c.court_name)}</h5>
+                                <p class="small text-muted mb-2">${c.reservation_date} &bull; ${c.start_time} - ${c.end_time}</p>
+                                <p class="fw-bold text-success mb-3">&#8369;${Number(c.total_amount).toFixed(2)}</p>
+                                <button class="btn btn-outline-danger btn-sm cancel-btn" data-action="cancel_court" data-id="${c.reservation_id}">Cancel Booking</button>
+                            </div>
+                        </div>
+                    </div>`).join("");
+
+            const opsEl = document.getElementById("upcomingOpenPlayList");
+            opsEl.innerHTML = activeOps.length === 0
+                ? `<div class="col-12 text-center py-4 text-muted">No active Open Play sessions joined.</div>`
+                : activeOps.map(o => `
+                    <div class="col-md-6">
+                        <div class="card shadow-sm border-0">
+                            <div class="card-body">
+                                <div class="d-flex justify-content-between">
+                                    <span class="badge bg-success">${escapeHtml(o.session_type)}</span>
+                                    <small class="text-muted fw-bold">${escapeHtml(o.booking_ref)}</small>
+                                </div>
+                                <h5 class="fw-bold mt-2">${escapeHtml(o.title)}</h5>
+                                <p class="small text-muted mb-2">${escapeHtml(o.venue_name)} (${escapeHtml(o.court_name)}) &bull; ${o.session_date} (${o.start_time}-${o.end_time})</p>
+                                <p class="fw-bold text-success mb-3">${o.slots_reserved} slot(s) &bull; &#8369;${Number(o.total_amount).toFixed(2)}</p>
+                                <button class="btn btn-outline-danger btn-sm cancel-btn" data-action="leave_openplay" data-id="${o.participant_id}">Leave Session</button>
+                            </div>
+                        </div>
+                    </div>`).join("");
+
+            const historyRows = [
+                ...courts.map(c => ({
+                    ref: c.receipt_no || c.booking_ref,
+                    type: "Private Court",
+                    details: `${c.venue_name} - ${c.court_name}`,
+                    sched: `${c.reservation_date} ${c.start_time}-${c.end_time}`,
+                    amount: c.total_amount,
+                    status: c.status,
+                    method: c.payment_method || "GCash"
+                })),
+                ...ops.map(o => ({
+                    ref: o.receipt_no || o.booking_ref,
+                    type: o.session_type,
+                    details: `${o.venue_name} - ${o.title}`,
+                    sched: `${o.session_date} ${o.start_time}-${o.end_time}`,
+                    amount: o.total_amount,
+                    status: o.status,
+                    method: o.payment_method || "GCash"
+                }))
+            ];
+
+            document.getElementById("historyTableBody").innerHTML = historyRows.length === 0
+                ? `<tr><td colspan="7" class="text-center py-4 text-muted">No booking history yet.</td></tr>`
+                : historyRows.map(h => `
+                    <tr>
+                        <td class="fw-semibold">${escapeHtml(h.ref)}</td>
+                        <td>${escapeHtml(h.type)}</td>
+                        <td>${escapeHtml(h.details)}</td>
+                        <td>${escapeHtml(h.sched)}</td>
+                        <td>&#8369;${Number(h.amount).toFixed(2)}</td>
+                        <td><span class="badge bg-secondary">${escapeHtml(h.status)}</span></td>
+                        <td class="text-end"><button class="btn btn-outline-success btn-sm view-receipt-btn" data-receipt='${JSON.stringify(h)}'>View</button></td>
+                    </tr>`).join("");
+
+            document.querySelectorAll(".cancel-btn").forEach(btn => {
+                btn.addEventListener("click", () => {
+                    document.getElementById("confirmActionType").value = btn.dataset.action;
+                    document.getElementById("confirmTargetId").value = btn.dataset.id;
+                    new bootstrap.Modal(document.getElementById("confirmActionModal")).show();
+                });
+            });
+
+            document.querySelectorAll(".view-receipt-btn").forEach(btn => {
+                btn.addEventListener("click", () => {
+                    const r = JSON.parse(btn.dataset.receipt);
+                    document.getElementById("receiptModalBody").innerHTML = `
+                        <p><strong>Receipt / Ref:</strong> ${escapeHtml(r.ref)}</p>
+                        <p><strong>Type:</strong> ${escapeHtml(r.type)}</p>
+                        <p><strong>Details:</strong> ${escapeHtml(r.details)}</p>
+                        <p><strong>Schedule:</strong> ${escapeHtml(r.sched)}</p>
+                        <p><strong>Payment Method:</strong> ${escapeHtml(r.method)}</p>
+                        <p class="fs-5 fw-bold text-success mb-0">Total Paid: &#8369;${Number(r.amount).toFixed(2)}</p>`;
+                    new bootstrap.Modal(document.getElementById("receiptModal")).show();
+                });
+            });
+        });
+});
+
+=== C:\xampp\htdocs\final_proj\js\book_court.js ===
+// js/book_court.js
+document.addEventListener("DOMContentLoaded", () => {
+    const dateInput = document.getElementById("bookingDate");
+    const filterForm = document.getElementById("courtFilterForm");
+    const container = document.getElementById("courtsAvailabilityContainer");
+    const params = new URLSearchParams(window.location.search);
+
+    if (dateInput && !dateInput.value) {
+        dateInput.value = new Date().toISOString().split("T")[0];
+    }
+
+    function loadAvailability() {
+        const venueId = document.getElementById("venueFilter")?.value || params.get("venue_id") || "all";
+        const search  = document.getElementById("courtSearch")?.value || "";
+        const date    = dateInput?.value || new Date().toISOString().split("T")[0];
+
+        fetch(`Book_Court.php?api=1&venue_id=${encodeURIComponent(venueId)}&court_search=${encodeURIComponent(search)}&booking_date=${encodeURIComponent(date)}`)
+            .then(r => r.json())
+            .then(data => {
+                if (!data.courts || data.courts.length === 0) {
+                    container.innerHTML = `<div class="col-12 text-center py-5 text-muted">No courts found for the selected filter.</div>`;
+                    return;
+                }
+                container.innerHTML = data.courts.map(c => {
+                    const slotBtns = c.slots.map(s => {
+                        if (s.state === "available") {
+                            return `<button type="button" class="btn btn-sm btn-outline-success slot-btn"
+                                data-court-id="${c.court_id}"
+                                data-court-name="${escapeHtml(c.court_name)}"
+                                data-venue-name="${escapeHtml(c.venue_name)}"
+                                data-date="${data.date}"
+                                data-time="${s.time}"
+                                data-label="${s.label}"
+                                data-rate="${s.rate}">${s.label}</button>`;
+                        } else if (s.state === "booked") {
+                            return `<button type="button" class="btn btn-sm btn-secondary" disabled>${s.label}</button>`;
+                        }
+                        return `<button type="button" class="btn btn-sm btn-danger" disabled>${s.label}</button>`;
+                    }).join(" ");
+
+                    return `
+                    <div class="col-md-6">
+                        <div class="card shadow-sm border-0 h-100">
+                            <div class="card-body">
+                                <div class="d-flex justify-content-between align-items-start mb-2">
+                                    <div>
+                                        <h5 class="fw-bold mb-0">${escapeHtml(c.court_name)}</h5>
+                                        <small class="text-muted">${escapeHtml(c.venue_name)} &bull; ${escapeHtml(c.sport_type)}</small>
+                                    </div>
+                                    <span class="badge bg-success">&#8369;${Number(c.hourly_rate).toFixed(2)}/hr</span>
+                                </div>
+                                <div class="d-flex flex-wrap gap-2 mt-3">${slotBtns}</div>
+                            </div>
+                        </div>
+                    </div>`;
+                }).join("");
+
+                document.querySelectorAll(".slot-btn").forEach(btn => {
+                    btn.addEventListener("click", () => openBookingModal(btn.dataset));
+                });
+            });
+    }
+
+    let currentRate = 0;
+    function openBookingModal(ds) {
+        document.getElementById("modalCourtId").value = ds.courtId;
+        document.getElementById("modalResDate").value = ds.date;
+        document.getElementById("modalStartTime").value = ds.time;
+        document.getElementById("modalCourtTitle").textContent = ds.courtName;
+        document.getElementById("modalVenueName").textContent = ds.venueName;
+        document.getElementById("modalDateDisplay").textContent = ds.date;
+        document.getElementById("modalStartDisplay").textContent = ds.label;
+        currentRate = parseFloat(ds.rate || 0);
+        updateTotalCost();
+        new bootstrap.Modal(document.getElementById("bookCourtModal")).show();
+    }
+
+    function updateTotalCost() {
+        const hrs = parseInt(document.getElementById("durationHours").value || "1", 10);
+        document.getElementById("modalTotalCost").innerHTML = `&#8369;${(currentRate * hrs).toFixed(2)}`;
+    }
+
+    document.getElementById("durationHours")?.addEventListener("change", updateTotalCost);
+    filterForm?.addEventListener("submit", e => { e.preventDefault(); loadAvailability(); });
+    setTimeout(loadAvailability, 150);
+});
+
+=== C:\xampp\htdocs\final_proj\js\openplay.js ===
+// js/openplay.js
+document.addEventListener("DOMContentLoaded", () => {
+    const casualContainer = document.getElementById("casualSessionsContainer");
+    const mixedContainer  = document.getElementById("mixedSessionsContainer");
+    const isMixed = Boolean(mixedContainer);
+    const endpoint = isMixed ? "Join_Mixed.php" : "Join_Casual.php";
+    const container = isMixed ? mixedContainer : casualContainer;
+
+    function loadSessions() {
+        const venueId = document.getElementById("filterBranch")?.value || "all";
+        const date    = document.getElementById("filterDate")?.value || "";
+
+        fetch(`${endpoint}?api=1&venue_id=${encodeURIComponent(venueId)}&session_date=${encodeURIComponent(date)}`)
+            .then(r => r.json())
+            .then(data => {
+                if (!data.sessions || data.sessions.length === 0) {
+                    container.innerHTML = `<div class="col-12 text-center py-5 text-muted">No upcoming Open Play sessions found.</div>`;
+                    return;
+                }
+                container.innerHTML = data.sessions.map(s => `
+                    <div class="col-md-6 col-lg-4">
+                        <div class="card shadow-sm border-0 h-100">
+                            <div class="card-body d-flex flex-column">
+                                <div class="d-flex justify-content-between mb-2">
+                                    <span class="badge bg-success">${escapeHtml(s.venue_name)}</span>
+                                    <span class="badge bg-light text-dark border">${s.slots_left} / ${s.max_capacity} slots left</span>
+                                </div>
+                                <h5 class="fw-bold">${escapeHtml(s.title)}</h5>
+                                <p class="text-muted small mb-2">${escapeHtml(s.court_name)} &bull; ${s.session_date} (${s.start_time} - ${s.end_time})</p>
+                                <p class="fw-bold text-success mb-3">&#8369;${Number(s.price_per_slot).toFixed(2)} / player</p>
+                                <button type="button" class="btn btn-success mt-auto w-100 join-btn"
+                                    ${s.slots_left <= 0 ? "disabled" : ""}
+                                    data-id="${s.session_id}"
+                                    data-title="${escapeHtml(s.title)}"
+                                    data-meta="${escapeHtml(s.venue_name)} â€¢ ${s.session_date} (${s.start_time}-${s.end_time})"
+                                    data-left="${s.slots_left}">
+                                    ${s.slots_left <= 0 ? "Session Full" : "Reserve Spot"}
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `).join("");
+
+                document.querySelectorAll(".join-btn").forEach(btn => {
+                    btn.addEventListener("click", () => {
+                        document.getElementById("modalSessionId").value = btn.dataset.id;
+                        document.getElementById("modalSessionTitle").textContent = btn.dataset.title;
+                        document.getElementById("modalSessionMeta").textContent = btn.dataset.meta;
+                        const max = Math.min(4, parseInt(btn.dataset.left || "1", 10));
+                        const selectEl = document.getElementById(isMixed ? "mixedSlots" : "slotCount");
+                        selectEl.innerHTML = "";
+                        for (let i = 1; i <= max; i++) {
+                            selectEl.innerHTML += `<option value="${i}">${i} Slot${i > 1 ? "s" : ""}</option>`;
+                        }
+                        new bootstrap.Modal(document.getElementById(isMixed ? "joinMixedModal" : "joinSessionModal")).show();
+                    });
+                });
+            });
+    }
+
+    document.getElementById(isMixed ? "filterMixedForm" : "filterCasualForm")?.addEventListener("submit", e => {
+        e.preventDefault();
+        loadSessions();
+    });
+    document.getElementById("resetFilterBtn")?.addEventListener("click", () => {
+        document.getElementById("filterBranch").value = "all";
+        document.getElementById("filterDate").value = "";
+        loadSessions();
+    });
+    setTimeout(loadSessions, 150);
+});
+
+=== C:\xampp\htdocs\final_proj\js\profile.js ===
+// js/profile.js
+document.addEventListener("DOMContentLoaded", () => {
+    fetch("User_profile.php?api=1")
+        .then(r => r.json())
+        .then(data => {
+            const p = data.profile || {};
+            document.getElementById("firstName").value = p.first_name || "";
+            document.getElementById("lastName").value = p.last_name || "";
+            document.getElementById("email").value = p.email || "";
+            document.getElementById("phone").value = p.phone || "";
+            if (p.preferred_venue_id) document.getElementById("preferredBranch").value = p.preferred_venue_id;
+            if (p.preferred_sport) document.getElementById("preferredSport").value = p.preferred_sport;
+            if (p.skill_level) document.getElementById("skillLevel").value = p.skill_level;
+            document.getElementById("bio").value = p.bio || "";
+            if (p.avatar_path) document.getElementById("avatarPreview").src = p.avatar_path;
+
+            document.getElementById("displayFullName").textContent = `${p.first_name || ""} ${p.last_name || ""}`.trim() || p.username || "Player";
+            document.getElementById("displayUsername").textContent = `@${p.username || "player"} â€¢ Player Account`;
+            document.getElementById("displaySport").textContent = p.preferred_sport || "Pickleball";
+            document.getElementById("displaySkill").textContent = p.skill_level || "Intermediate";
+        });
+});
+
+=== C:\xampp\htdocs\final_proj\sql\SportsBookingDB.sql ===
+-- MSSQL Schema (Primary Keys and Foreign Keys Only)
+CREATE DATABASE SportsBookingDB;
+GO
+
+USE SportsBookingDB;
+GO
+
+CREATE TABLE Users (
+    user_id INT IDENTITY(1,1) PRIMARY KEY,
+    username VARCHAR(50),
+    email VARCHAR(120),
+    password_hash VARCHAR(255),
+    role VARCHAR(20),
+    created_at DATETIME
+);
+GO
+
+CREATE TABLE Venues (
+    venue_id INT IDENTITY(1,1) PRIMARY KEY,
+    venue_name VARCHAR(100),
+    location VARCHAR(200),
+    contact_number VARCHAR(30),
+    created_at DATETIME
+);
+GO
+
+CREATE TABLE UserProfiles (
+    profile_id INT IDENTITY(1,1) PRIMARY KEY,
+    user_id INT,
+    first_name VARCHAR(60),
+    last_name VARCHAR(60),
+    phone VARCHAR(30),
+    city VARCHAR(80),
+    state_province VARCHAR(80),
+    zip_code VARCHAR(20),
+    preferred_venue_id INT,
+    preferred_sport VARCHAR(40),
+    skill_level VARCHAR(30),
+    bio VARCHAR(500),
+    avatar_path VARCHAR(255),
+    updated_at DATETIME,
+    FOREIGN KEY (user_id) REFERENCES Users(user_id),
+    FOREIGN KEY (preferred_venue_id) REFERENCES Venues(venue_id)
+);
+GO
+
+CREATE TABLE Courts (
+    court_id INT IDENTITY(1,1) PRIMARY KEY,
+    venue_id INT,
+    court_name VARCHAR(80),
+    sport_type VARCHAR(40),
+    hourly_rate DECIMAL(10, 2),
+    peak_rate DECIMAL(10, 2),
+    status VARCHAR(20),
+    created_at DATETIME,
+    FOREIGN KEY (venue_id) REFERENCES Venues(venue_id)
+);
+GO
+
+CREATE TABLE CourtSchedules (
+    schedule_id INT IDENTITY(1,1) PRIMARY KEY,
+    court_id INT,
+    schedule_date DATE,
+    start_time TIME,
+    end_time TIME,
+    status VARCHAR(20),
+    reason VARCHAR(200),
+    created_at DATETIME,
+    FOREIGN KEY (court_id) REFERENCES Courts(court_id)
+);
+GO
+
+CREATE TABLE CourtReservations (
+    reservation_id INT IDENTITY(1,1) PRIMARY KEY,
+    booking_ref VARCHAR(30),
+    user_id INT,
+    court_id INT,
+    reservation_date DATE,
+    start_time TIME,
+    end_time TIME,
+    duration_hours INT,
+    total_amount DECIMAL(10, 2),
+    status VARCHAR(20),
+    created_at DATETIME,
+    FOREIGN KEY (user_id) REFERENCES Users(user_id),
+    FOREIGN KEY (court_id) REFERENCES Courts(court_id)
+);
+GO
+
+CREATE TABLE OpenPlaySessions (
+    session_id INT IDENTITY(1,1) PRIMARY KEY,
+    court_id INT,
+    title VARCHAR(120),
+    session_type VARCHAR(30),
+    session_date DATE,
+    start_time TIME,
+    end_time TIME,
+    max_capacity INT,
+    price_per_slot DECIMAL(10, 2),
+    status VARCHAR(20),
+    created_at DATETIME,
+    FOREIGN KEY (court_id) REFERENCES Courts(court_id)
+);
+GO
+
+CREATE TABLE OpenPlayParticipants (
+    participant_id INT IDENTITY(1,1) PRIMARY KEY,
+    booking_ref VARCHAR(30),
+    session_id INT,
+    user_id INT,
+    slots_reserved INT,
+    guest_names VARCHAR(255),
+    skill_preference VARCHAR(30),
+    total_amount DECIMAL(10, 2),
+    status VARCHAR(20),
+    joined_at DATETIME,
+    FOREIGN KEY (session_id) REFERENCES OpenPlaySessions(session_id),
+    FOREIGN KEY (user_id) REFERENCES Users(user_id)
+);
+GO
+
+CREATE TABLE Payments (
+    payment_id INT IDENTITY(1,1) PRIMARY KEY,
+    receipt_no VARCHAR(35),
+    user_id INT,
+    booking_type VARCHAR(25),
+    reference_id INT,
+    amount DECIMAL(10, 2),
+    payment_method VARCHAR(50),
+    payment_status VARCHAR(20),
+    paid_at DATETIME,
+    FOREIGN KEY (user_id) REFERENCES Users(user_id)
+);
+GO
+
+INSERT INTO Venues (venue_name, location, contact_number, created_at) VALUES
+    ('Cavite Indang', 'Indang, Cavite', '0917-555-0101', GETDATE()),
+    ('Cavite Imus', 'Imus, Cavite', '0917-555-0102', GETDATE()),
+    ('Cavite Dasma', 'DasmariÃ±as, Cavite', '0917-555-0103', GETDATE()),
+    ('Manila', 'Manila, Metro Manila', '0917-555-0104', GETDATE()),
+    ('Quezon Lucena', 'Lucena City, Quezon', '0917-555-0105', GETDATE());
+GO
+
+INSERT INTO Courts (venue_id, court_name, sport_type, hourly_rate, peak_rate, status, created_at) VALUES
+    (1, 'Court 01', 'Pickleball', 300.00, 380.00, 'Available', GETDATE()),
+    (1, 'Court 02', 'Pickleball', 300.00, 380.00, 'Available', GETDATE()),
+    (2, 'Court 01', 'Pickleball', 350.00, 430.00, 'Available', GETDATE()),
+    (2, 'Court 02', 'Pickleball', 350.00, 430.00, 'Available', GETDATE()),
+    (3, 'Court 01', 'Pickleball', 350.00, 430.00, 'Available', GETDATE()),
+    (3, 'Court 02', 'Pickleball', 350.00, 430.00, 'Available', GETDATE()),
+    (4, 'Court 01', 'Pickleball', 450.00, 550.00, 'Available', GETDATE()),
+    (4, 'Court 02', 'Pickleball', 450.00, 550.00, 'Available', GETDATE()),
+    (5, 'Court 01', 'Pickleball', 300.00, 380.00, 'Available', GETDATE()),
+    (5, 'Court 02', 'Pickleball', 300.00, 380.00, 'Available', GETDATE());
+GO
+
+=== C:\xampp\htdocs\final_proj\Admin_DashBoard.html ===
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>COURT OF APPEAL - Admin Dashboard</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="Admin_style.css">
+</head>
+
+<body class="d-flex flex-column min-vh-100">
+
+<ul class="nav justify-content-center bg-success py-2 fs-5">
+    <li class="nav-item"><a class="nav-link active fw-bold text-white" href="Admin_DashBoard.html">Dashboard</a></li>
+    <li class="nav-item"><a class="nav-link text-white" href="Manage_Venues.html">Venues</a></li>
+    <li class="nav-item"><a class="nav-link text-white" href="Manage_Courts.html">Manage Courts</a></li>
+    <li class="nav-item"><a class="nav-link text-white" href="Manage_OpenPlay.html">Open Play</a></li>
+    <li class="nav-item"><a class="nav-link text-white" href="Manage_Bookings.html">Bookings</a></li>
+    <li class="nav-item"><a class="nav-link text-white" href="Manage_Schedules.html">Schedules</a></li>
+    <li class="nav-item"><a class="nav-link text-white" href="Logout.php">Logout</a></li>
+</ul>
+
+<div class="container py-5">
+    <h2 class="fw-bold">Admin Dashboard</h2>
+    <p class="text-muted">Welcome, Administrator! Manage branches, courts, Open Play sessions, and player bookings from your MSSQL database.</p>
+
+    <div class="row g-3 my-4">
+        <div class="col-md-3">
+            <div class="card shadow-sm p-3 border-success">
+                <h6>Total Venues & Courts</h6>
+                <h2 class="text-success" id="statCourts">0</h2>
+                <p class="text-muted mb-0" id="statVenuesSub">0 venues</p>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card shadow-sm p-3 border-success">
+                <h6>Available Courts</h6>
+                <h2 class="text-success" id="statAvailableCourts">0</h2>
+                <p class="text-muted mb-0">Ready for booking</p>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card shadow-sm p-3 border-success">
+                <h6>Active Bookings</h6>
+                <h2 class="text-warning" id="statBookings">0</h2>
+                <p class="text-muted mb-0" id="statPendingSub">0 pending review</p>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card shadow-sm p-3 border-success">
+                <h6>Total Players</h6>
+                <h2 class="text-primary" id="statUsers">0</h2>
+                <p class="text-muted mb-0">Registered accounts</p>
+            </div>
+        </div>
+    </div>
+
+    <h4 class="fw-bold mt-5 mb-3">Facility Management</h4>
+    <div class="row g-4">
+        <div class="col-md-4">
+            <div class="card shadow-sm p-4 h-100">
+                <h5>Manage Venues</h5>
+                <p class="text-muted">Add, edit, or remove facility locations and branches.</p>
+                <a href="Manage_Venues.html" class="btn btn-success mt-auto">Manage Venues</a>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card shadow-sm p-4 h-100">
+                <h5>Manage Courts</h5>
+                <p class="text-muted">Add, edit, remove, or update court rates and availability.</p>
+                <a href="Manage_Courts.html" class="btn btn-success mt-auto">Manage Courts</a>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card shadow-sm p-4 h-100">
+                <h5>Manage Open Play</h5>
+                <p class="text-muted">Create Open Play sessions, set capacities, and monitor player rosters.</p>
+                <a href="Manage_OpenPlay.html" class="btn btn-success mt-auto">Manage Open Play</a>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card shadow-sm p-4 h-100">
+                <h5>Manage Bookings</h5>
+                <p class="text-muted">Review player court reservations and confirm, reject, or cancel requests.</p>
+                <a href="Manage_Bookings.html" class="btn btn-success mt-auto">View Bookings</a>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card shadow-sm p-4 h-100">
+                <h5>Manage Schedules & Maintenance</h5>
+                <p class="text-muted">Set operating hours and block unavailable dates for maintenance or holidays.</p>
+                <a href="Manage_Schedules.html" class="btn btn-success mt-auto">Manage Schedules</a>
+            </div>
+        </div>
+    </div>
+
+    <h4 class="fw-bold mt-5 mb-3">Recent Court Reservations</h4>
+    <div class="table-responsive">
+        <table class="table table-bordered table-hover bg-white">
+            <thead class="table-success">
+                <tr>
+                    <th>Ref No.</th>
+                    <th>Player</th>
+                    <th>Venue & Court</th>
+                    <th>Date</th>
+                    <th>Time</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody id="recentBookingsBody">
+                <tr><td colspan="6" class="text-center text-muted py-3">Loading recent reservations...</td></tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<footer class="bg-success text-white text-center py-4 mt-auto">
+    <p class="mb-0">&copy; 2026 COURT OF APPEAL. All rights reserved.</p>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="js/app.js"></script>
+<script src="js/admin_dashboard.js"></script>
+</body>
+</html>
+
+=== C:\xampp\htdocs\final_proj\Admin_DashBoard.php ===
+<?php
+require_once 'db.php';
+requireLogin('admin');
+
+if (isset($_GET['api'])) {
+    $venuesCount = (int)sqlsrv_fetch_array(sqlsrv_query($conn, "SELECT COUNT(*) AS c FROM Venues"), SQLSRV_FETCH_ASSOC)['c'];
+    $courtsCount = (int)sqlsrv_fetch_array(sqlsrv_query($conn, "SELECT COUNT(*) AS c FROM Courts"), SQLSRV_FETCH_ASSOC)['c'];
+    $availCount  = (int)sqlsrv_fetch_array(sqlsrv_query($conn, "SELECT COUNT(*) AS c FROM Courts WHERE status = 'Available'"), SQLSRV_FETCH_ASSOC)['c'];
+    $bookCount   = (int)sqlsrv_fetch_array(sqlsrv_query($conn, "SELECT COUNT(*) AS c FROM CourtReservations WHERE status IN ('Pending','Confirmed')"), SQLSRV_FETCH_ASSOC)['c'];
+    $pendCount   = (int)sqlsrv_fetch_array(sqlsrv_query($conn, "SELECT COUNT(*) AS c FROM CourtReservations WHERE status = 'Pending'"), SQLSRV_FETCH_ASSOC)['c'];
+    $usersCount  = (int)sqlsrv_fetch_array(sqlsrv_query($conn, "SELECT COUNT(*) AS c FROM Users WHERE role = 'player'"), SQLSRV_FETCH_ASSOC)['c'];
+
+    $recent = [];
+    $rSql = "SELECT TOP 10 r.booking_ref, r.reservation_date, r.start_time, r.end_time, r.status,
+                    u.username, c.court_name, v.venue_name
+             FROM CourtReservations r
+             INNER JOIN Users u ON r.user_id = u.user_id
+             INNER JOIN Courts c ON r.court_id = c.court_id
+             INNER JOIN Venues v ON c.venue_id = v.venue_id
+             ORDER BY r.created_at DESC";
+    $rStmt = sqlsrv_query($conn, $rSql);
+    if ($rStmt) {
+        while ($row = sqlsrv_fetch_array($rStmt, SQLSRV_FETCH_ASSOC)) {
+            $row['reservation_date'] = formatSqlDate($row['reservation_date']);
+            $row['start_time']       = formatSqlTime($row['start_time']);
+            $row['end_time']         = formatSqlTime($row['end_time']);
+            $recent[] = $row;
+        }
+    }
+
+    jsonResponse([
+        'stats' => [
+            'venues'           => $venuesCount,
+            'courts'           => $courtsCount,
+            'available_courts' => $availCount,
+            'active_bookings'  => $bookCount,
+            'pending_bookings' => $pendCount,
+            'players'          => $usersCount
+        ],
+        'recent_bookings' => $recent
+    ]);
+}
+header("Location: Admin_DashBoard.html");
+exit;
+?>
+
+=== C:\xampp\htdocs\final_proj\Admin_style.css ===
+/* Admin_style.css */
+body {
+    background-color: #f8f9fa;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+}
+.card {
+    border-radius: 12px;
+}
+
+=== C:\xampp\htdocs\final_proj\Booking.html ===
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ElderGreen Court | My Bookings</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="User_Bookings.css">
+</head>
+
+<body class="d-flex flex-column min-vh-100 bg-light">
+
+    <!-- Navigation Bar -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-success shadow-sm">
+      <div class="container">
+        <a class="navbar-brand fw-bold d-flex align-items-center" href="User_Home.html">
+          <img src="Court_Logo.png" onerror="this.style.display='none'" alt="ElderGreen Court Logo" height="36" class="me-2 d-inline-block align-middle bg-white rounded p-1">
+          ElderGreen Court
+        </a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarSupportedContent">
+          <span class="navbar-toggler-icon"></span>
+        </button>
+        
+        <div class="collapse navbar-collapse" id="navbarSupportedContent">
+          <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+            <li class="nav-item"><a class="nav-link" href="User_Home.html">Home</a></li>
+            <li class="nav-item"><a class="nav-link" href="Book_Court.html">Book a Court</a></li>
+            <li class="nav-item"><a class="nav-link" href="User_Home.html#sessions">Open Play</a></li>
+          </ul>
+
+          <div class="d-flex align-items-center gap-2">
+            <a href="Booking.html" class="btn btn-light text-success fw-semibold btn-sm active">My Bookings</a>
+            <a href="User_profile.html" class="btn btn-outline-light btn-sm">Profile</a>
+            <button type="button" class="btn btn-outline-light btn-sm" data-bs-toggle="modal" data-bs-target="#logoutModal">Log out</button>
+          </div>
+        </div>
+      </div>
+    </nav>
+
+    <!-- Main Bookings Content -->
+    <main class="container my-5">
+      <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+        <div>
+          <h2 class="fw-bold mb-1">My Bookings & Activity</h2>
+          <p class="text-muted mb-0">Manage your upcoming court rentals, open play sessions, and transaction receipts.</p>
+        </div>
+        <a href="Book_Court.html" class="btn btn-success">+ New Court Booking</a>
+      </div>
+
+      <div id="alertBox"></div>
+
+      <!-- Navigation Tabs -->
+      <ul class="nav nav-tabs mb-4" id="bookingTabs" role="tablist">
+        <li class="nav-item" role="presentation">
+          <button class="nav-link active fw-semibold text-success" id="upcoming-courts-tab" data-bs-toggle="tab" data-bs-target="#upcoming-courts" type="button" role="tab">
+            Reserved Courts <span class="badge bg-success ms-1" id="countCourts">0</span>
+          </button>
+        </li>
+        <li class="nav-item" role="presentation">
+          <button class="nav-link fw-semibold text-success" id="upcoming-openplay-tab" data-bs-toggle="tab" data-bs-target="#upcoming-openplay" type="button" role="tab">
+            Joined Open Plays <span class="badge bg-success ms-1" id="countOpenPlay">0</span>
+          </button>
+        </li>
+        <li class="nav-item" role="presentation">
+          <button class="nav-link fw-semibold text-secondary" id="past-activity-tab" data-bs-toggle="tab" data-bs-target="#past-activity" type="button" role="tab">
+            Booking History & Receipts
+          </button>
+        </li>
+      </ul>
+
+      <!-- Tab Panes -->
+      <div class="tab-content" id="bookingTabsContent">
+        <div class="tab-pane fade show active" id="upcoming-courts" role="tabpanel">
+          <div class="row g-3" id="upcomingCourtsList">
+            <div class="col-12 text-center py-4 text-muted">Loading your court reservations...</div>
+          </div>
+        </div>
+
+        <div class="tab-pane fade" id="upcoming-openplay" role="tabpanel">
+          <div class="row g-3" id="upcomingOpenPlayList">
+            <div class="col-12 text-center py-4 text-muted">Loading your Open Play sessions...</div>
+          </div>
+        </div>
+
+        <div class="tab-pane fade" id="past-activity" role="tabpanel">
+          <div class="card shadow-sm border-0">
+            <div class="table-responsive">
+              <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                  <tr>
+                    <th>Receipt / Ref</th>
+                    <th>Type</th>
+                    <th>Venue & Details</th>
+                    <th>Schedule</th>
+                    <th>Amount</th>
+                    <th>Status</th>
+                    <th class="text-end">Receipt</th>
+                  </tr>
+                </thead>
+                <tbody id="historyTableBody">
+                  <tr><td colspan="7" class="text-center py-4 text-muted">Loading booking history...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- Receipt Modal -->
+    <div class="modal fade" id="receiptModal" tabindex="-1" aria-hidden="true">
+      <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+          <div class="modal-header bg-success text-white">
+            <h5 class="modal-title fw-bold">Official Booking Receipt & Pass</h5>
+            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+          </div>
+          <div class="modal-body" id="receiptModalBody"></div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-outline-success btn-sm" onclick="window.print()">Print Pass</button>
+            <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Close</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Cancel / Leave Confirmation Modal -->
+    <div class="modal fade" id="confirmActionModal" tabindex="-1" aria-hidden="true">
+      <div class="modal-dialog modal-dialog-centered modal-sm">
+        <div class="modal-content">
+          <div class="modal-header bg-danger text-white">
+            <h6 class="modal-title fw-bold" id="confirmActionTitle">Confirm Action</h6>
+            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+          </div>
+          <form action="Booking.php" method="POST">
+            <div class="modal-body small" id="confirmActionMessage">Are you sure you want to proceed?</div>
+            <input type="hidden" name="csrf_token" class="csrf-token-field" value="">
+            <input type="hidden" name="action" id="confirmActionType" value="">
+            <input type="hidden" name="target_id" id="confirmTargetId" value="">
+            <div class="modal-footer">
+              <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Keep Booking</button>
+              <button type="submit" class="btn btn-danger btn-sm" id="confirmSubmitBtn">Yes, Confirm</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- Logout Modal -->
+    <div class="modal fade" id="logoutModal" tabindex="-1" aria-hidden="true">
+      <div class="modal-dialog modal-dialog-centered modal-sm">
+        <div class="modal-content">
+          <div class="modal-header"><h6 class="modal-title fw-bold">Confirm Logout</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+          <div class="modal-body small">Are you sure you want to logout?</div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+            <a href="Logout.php" class="btn btn-danger btn-sm">Yes, Log out</a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <footer class="bg-success text-white text-center py-4 mt-auto">
+      <div class="container">
+        <p class="mb-1 fw-semibold">ElderGreen Court</p>
+        <p class="mb-0 small">&copy; 2026 COURT OF APPEAL. All rights reserved.</p>
+      </div>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="js/app.js"></script>
+    <script src="js/bookings.js"></script>
+</body>
+</html>
+
+=== C:\xampp\htdocs\final_proj\Booking.php ===
+<?php
+require_once 'db.php';
+requireLogin();
+$userId = (int)$_SESSION['user_id'];
+
+if (isset($_GET['api'])) {
+    $courts = [];
+    $cSql = "SELECT r.reservation_id, r.booking_ref, r.reservation_date, r.start_time, r.end_time, r.duration_hours, r.total_amount, r.status,
+                    c.court_name, v.venue_name, v.location, p.receipt_no, p.payment_method
+             FROM CourtReservations r
+             INNER JOIN Courts c ON r.court_id = c.court_id
+             INNER JOIN Venues v ON c.venue_id = v.venue_id
+             LEFT JOIN Payments p ON p.booking_type = 'CourtReservation' AND p.reference_id = r.reservation_id
+             WHERE r.user_id = ?
+             ORDER BY r.reservation_date DESC, r.start_time DESC";
+    $cStmt = sqlsrv_query($conn, $cSql, [$userId]);
+    if ($cStmt) {
+        while ($row = sqlsrv_fetch_array($cStmt, SQLSRV_FETCH_ASSOC)) {
+            $row['reservation_date'] = formatSqlDate($row['reservation_date']);
+            $row['start_time']       = formatSqlTime($row['start_time']);
+            $row['end_time']         = formatSqlTime($row['end_time']);
+            $courts[] = $row;
+        }
+    }
+
+    $openPlays = [];
+    $oSql = "SELECT op.participant_id, op.booking_ref, op.slots_reserved, op.guest_names, op.total_amount, op.status,
+                    s.title, s.session_type, s.session_date, s.start_time, s.end_time,
+                    c.court_name, v.venue_name, p.receipt_no, p.payment_method
+             FROM OpenPlayParticipants op
+             INNER JOIN OpenPlaySessions s ON op.session_id = s.session_id
+             INNER JOIN Courts c ON s.court_id = c.court_id
+             INNER JOIN Venues v ON c.venue_id = v.venue_id
+             LEFT JOIN Payments p ON p.booking_type = 'OpenPlay' AND p.reference_id = op.participant_id
+             WHERE op.user_id = ?
+             ORDER BY s.session_date DESC, s.start_time DESC";
+    $oStmt = sqlsrv_query($conn, $oSql, [$userId]);
+    if ($oStmt) {
+        while ($row = sqlsrv_fetch_array($oStmt, SQLSRV_FETCH_ASSOC)) {
+            $row['session_date'] = formatSqlDate($row['session_date']);
+            $row['start_time']   = formatSqlTime($row['start_time']);
+            $row['end_time']     = formatSqlTime($row['end_time']);
+            $openPlays[] = $row;
+        }
+    }
+
+    jsonResponse([
+        'court_reservations' => $courts,
+        'open_play_bookings' => $openPlays
+    ]);
+}
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $action   = $_POST['action'] ?? '';
+    $targetId = (int)($_POST['target_id'] ?? 0);
+
+    if ($action === 'cancel_court' && $targetId > 0) {
+        sqlsrv_query($conn, "UPDATE CourtReservations SET status = 'Cancelled' WHERE reservation_id = ? AND user_id = ?", [$targetId, $userId]);
+        sqlsrv_query($conn, "UPDATE Payments SET payment_status = 'Refunded' WHERE booking_type = 'CourtReservation' AND reference_id = ? AND user_id = ?", [$targetId, $userId]);
+        header("Location: Booking.html?success=Court+reservation+cancelled");
+        exit;
+    }
+
+    if ($action === 'leave_openplay' && $targetId > 0) {
+        sqlsrv_query($conn, "UPDATE OpenPlayParticipants SET status = 'Left' WHERE participant_id = ? AND user_id = ?", [$targetId, $userId]);
+        sqlsrv_query($conn, "UPDATE Payments SET payment_status = 'Refunded' WHERE booking_type = 'OpenPlay' AND reference_id = ? AND user_id = ?", [$targetId, $userId]);
+        header("Location: Booking.html?success=You+have+left+the+Open+Play+session");
+        exit;
+    }
+
+    header("Location: Booking.html");
+    exit;
+}
+?>
+
+=== C:\xampp\htdocs\final_proj\Book_Court.html ===
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ElderGreen Court | Book a Private Court</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="User_Home.css">
+</head>
+
+<body class="d-flex flex-column min-vh-100 bg-light">
+
+    <!-- Navigation Bar -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-success shadow-sm">
+      <div class="container">
+        <a class="navbar-brand fw-bold d-flex align-items-center" href="User_Home.html">
+          <img src="Court_Logo.png" onerror="this.style.display='none'" alt="ElderGreen Court Logo" height="36" class="me-2 d-inline-block align-middle bg-white rounded p-1">
+          ElderGreen Court
+        </a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarSupportedContent">
+          <span class="navbar-toggler-icon"></span>
+        </button>
+        
+        <div class="collapse navbar-collapse" id="navbarSupportedContent">
+          <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+            <li class="nav-item"><a class="nav-link" href="User_Home.html">Home</a></li>
+            <li class="nav-item"><a class="nav-link active" aria-current="page" href="Book_Court.html">Book a Court</a></li>
+            <li class="nav-item"><a class="nav-link" href="User_Home.html#sessions">Open Play</a></li>
+          </ul>
+
+          <div class="d-flex align-items-center gap-2">
+            <a href="Booking.html" class="btn btn-outline-light btn-sm">My Bookings</a>
+            <a href="User_profile.html" class="btn btn-outline-light btn-sm">Profile</a>
+            <button type="button" class="btn btn-outline-light btn-sm" data-bs-toggle="modal" data-bs-target="#logoutModal">Log out</button>
+          </div>
+        </div>
+      </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="container my-5">
+      <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+        <div>
+          <span class="badge bg-success mb-2">Private Court Rental &bull; Real-Time Availability</span>
+          <h2 class="fw-bold mb-1">Reserve a Private Court</h2>
+          <p class="text-muted mb-0">Filter by branch, court, or date to inspect open time slots and reserve your court.</p>
+        </div>
+        <a href="Court_Rates.html" class="btn btn-outline-success">View Hourly Rates</a>
+      </div>
+
+      <div id="alertBox"></div>
+
+      <!-- Search & Filter Bar -->
+      <div class="card shadow-sm border-0 mb-4">
+        <div class="card-body">
+          <form id="courtFilterForm" class="row g-3 align-items-end">
+            <div class="col-md-3">
+              <label for="venueFilter" class="form-label fw-semibold small">Branch / Location</label>
+              <select class="form-select venue-dropdown" id="venueFilter" name="venue_id" data-include-all="true">
+                <option value="all">All Branches</option>
+              </select>
+            </div>
+            <div class="col-md-3">
+              <label for="courtSearch" class="form-label fw-semibold small">Court Name</label>
+              <input type="text" class="form-control" id="courtSearch" name="court_search" placeholder="e.g., Court 01">
+            </div>
+            <div class="col-md-3">
+              <label for="bookingDate" class="form-label fw-semibold small">Reservation Date</label>
+              <input type="date" class="form-control" id="bookingDate" name="booking_date" required>
+            </div>
+            <div class="col-md-3">
+              <button type="submit" class="btn btn-success w-100">Check Availability</button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- Legend -->
+      <div class="d-flex flex-wrap gap-3 mb-3 small">
+        <span><span class="badge bg-success">&nbsp;</span> Available Slot (Click to Book)</span>
+        <span><span class="badge bg-secondary">&nbsp;</span> Already Reserved</span>
+        <span><span class="badge bg-danger">&nbsp;</span> Blocked / Maintenance</span>
+      </div>
+
+      <!-- Courts & Time Slots Container -->
+      <div class="row g-4" id="courtsAvailabilityContainer">
+        <div class="col-12 text-center py-5 text-muted">Loading available courts and time slots...</div>
+      </div>
+    </main>
+
+    <!-- Confirm Private Court Booking Modal -->
+    <div class="modal fade" id="bookCourtModal" tabindex="-1" aria-hidden="true">
+      <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+          <div class="modal-header bg-success text-white">
+            <h5 class="modal-title fw-bold">Confirm Court Reservation</h5>
+            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+          </div>
+          <form action="Book_Court.php" method="POST">
+            <div class="modal-body">
+              <input type="hidden" name="csrf_token" class="csrf-token-field" value="">
+              <input type="hidden" name="court_id" id="modalCourtId">
+              <input type="hidden" name="reservation_date" id="modalResDate">
+              <input type="hidden" name="start_time" id="modalStartTime">
+
+              <div class="bg-light p-3 rounded mb-3">
+                <p class="fw-bold mb-1" id="modalCourtTitle">Court Name</p>
+                <p class="small text-muted mb-1" id="modalVenueName">Venue Name</p>
+                <p class="small mb-0"><strong>Date:</strong> <span id="modalDateDisplay"></span> | <strong>Start:</strong> <span id="modalStartDisplay"></span></p>
+              </div>
+
+              <div class="mb-3">
+                <label for="durationHours" class="form-label fw-semibold">Duration (Hours)</label>
+                <select class="form-select" id="durationHours" name="duration_hours" required>
+                  <option value="1" selected>1 Hour</option>
+                  <option value="2">2 Hours (if consecutive slot is open)</option>
+                </select>
+              </div>
+
+              <div class="mb-3">
+                <label class="form-label fw-semibold">Estimated Total</label>
+                <div class="fs-5 fw-bold text-success" id="modalTotalCost">&#8369;0.00</div>
+              </div>
+
+              <div class="mb-3">
+                <label for="courtPaymentMethod" class="form-label fw-semibold">Simulated Payment Method</label>
+                <select class="form-select" id="courtPaymentMethod" name="payment_method" required>
+                  <option value="GCash (Simulated)">GCash (Simulated)</option>
+                  <option value="Cash at Front Desk">Cash at Front Desk</option>
+                  <option value="Maya (Simulated)">Maya (Simulated)</option>
+                </select>
+              </div>
+            </div>
+            <div class="modal-footer">
+              <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+              <button type="submit" class="btn btn-success btn-sm">Confirm & Pay</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- Logout Modal -->
+    <div class="modal fade" id="logoutModal" tabindex="-1" aria-hidden="true">
+      <div class="modal-dialog modal-dialog-centered modal-sm">
+        <div class="modal-content">
+          <div class="modal-header"><h6 class="modal-title fw-bold">Confirm Logout</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+          <div class="modal-body small">Are you sure you want to logout?</div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+            <a href="Logout.php" class="btn btn-danger btn-sm">Yes, Log out</a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <footer class="bg-success text-white text-center py-4 mt-auto">
+      <div class="container">
+        <p class="mb-1 fw-semibold">ElderGreen Court</p>
+        <p class="mb-0 small">&copy; 2026 COURT OF APPEAL. All rights reserved.</p>
+      </div>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="js/app.js"></script>
+    <script src="js/book_court.js"></script>
+</body>
+</html>
+
+=== C:\xampp\htdocs\final_proj\Book_Court.php ===
+<?php
+require_once 'db.php';
+requireLogin();
+
+if (isset($_GET['api'])) {
+    $venueId = $_GET['venue_id'] ?? 'all';
+    $search  = trim($_GET['court_search'] ?? '');
+    $date    = $_GET['booking_date'] ?? date('Y-m-d');
+
+    $sql = "SELECT c.court_id, c.venue_id, c.court_name, c.sport_type, c.hourly_rate, c.peak_rate, c.status, v.venue_name, v.location
+            FROM Courts c
+            INNER JOIN Venues v ON c.venue_id = v.venue_id
+            WHERE 1=1";
+    $params = [];
+
+    if ($venueId !== 'all' && is_numeric($venueId)) {
+        $sql .= " AND c.venue_id = ?";
+        $params[] = (int)$venueId;
+    }
+    if ($search !== '') {
+        $sql .= " AND c.court_name LIKE ?";
+        $params[] = '%' . $search . '%';
+    }
+    $sql .= " ORDER BY v.venue_id ASC, c.court_name ASC";
+
+    $stmt = sqlsrv_query($conn, $sql, $params);
+    $courts = [];
+
+    if ($stmt) {
+        while ($c = sqlsrv_fetch_array($stmt, SQLSRV_FETCH_ASSOC)) {
+            $courtId = (int)$c['court_id'];
+
+            // Fetch existing reservations on that date
+            $bookedHours = [];
+            $rStmt = sqlsrv_query($conn, "SELECT start_time, duration_hours FROM CourtReservations WHERE court_id = ? AND reservation_date = ? AND status IN ('Pending','Confirmed')", [$courtId, $date]);
+            if ($rStmt) {
+                while ($r = sqlsrv_fetch_array($rStmt, SQLSRV_FETCH_ASSOC)) {
+                    $startH = (int)substr(formatSqlTime($r['start_time']), 0, 2);
+                    $dur = (int)$r['duration_hours'];
+                    for ($i = 0; $i < $dur; $i++) {
+                        $bookedHours[] = $startH + $i;
+                    }
+                }
+            }
+
+            // Fetch blocked/maintenance hours on that date
+            $blockedHours = [];
+            $sStmt = sqlsrv_query($conn, "SELECT start_time, end_time, status FROM CourtSchedules WHERE court_id = ? AND schedule_date = ? AND status IN ('Closed','Maintenance')", [$courtId, $date]);
+            if ($sStmt) {
+                while ($s = sqlsrv_fetch_array($sStmt, SQLSRV_FETCH_ASSOC)) {
+                    $sh = (int)substr(formatSqlTime($s['start_time']), 0, 2);
+                    $eh = (int)substr(formatSqlTime($s['end_time']), 0, 2);
+                    for ($h = $sh; $h < $eh; $h++) {
+                        $blockedHours[] = $h;
+                    }
+                }
+            }
+
+            // Also block OpenPlay sessions on that court/date
+            $oStmt = sqlsrv_query($conn, "SELECT start_time, end_time FROM OpenPlaySessions WHERE court_id = ? AND session_date = ? AND status = 'Open'", [$courtId, $date]);
+            if ($oStmt) {
+                while ($o = sqlsrv_fetch_array($oStmt, SQLSRV_FETCH_ASSOC)) {
+                    $sh = (int)substr(formatSqlTime($o['start_time']), 0, 2);
+                    $eh = (int)substr(formatSqlTime($o['end_time']), 0, 2);
+                    for ($h = $sh; $h < $eh; $h++) {
+                        $blockedHours[] = $h;
+                    }
+                }
+            }
+
+            $slots = [];
+            for ($hour = 6; $hour < 22; $hour++) {
+                $timeStr = sprintf("%02d:00", $hour);
+                $label   = date("g:i A", strtotime($timeStr));
+                $rate    = ($hour >= 16 && !empty($c['peak_rate'])) ? (float)$c['peak_rate'] : (float)$c['hourly_rate'];
+
+                $state = 'available';
+                if ($c['status'] !== 'Available' || in_array($hour, $blockedHours, true)) {
+                    $state = 'blocked';
+                } elseif (in_array($hour, $bookedHours, true)) {
+                    $state = 'booked';
+                }
+
+                $slots[] = [
+                    'time'  => $timeStr,
+                    'label' => $label,
+                    'rate'  => $rate,
+                    'state' => $state
+                ];
+            }
+
+            $c['slots'] = $slots;
+            $courts[] = $c;
+        }
+    }
+
+    jsonResponse(['date' => $date, 'courts' => $courts]);
+}
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $userId   = (int)$_SESSION['user_id'];
+    $courtId  = (int)($_POST['court_id'] ?? 0);
+    $resDate  = $_POST['reservation_date'] ?? '';
+    $startStr = $_POST['start_time'] ?? '';
+    $duration = max(1, min(4, (int)($_POST['duration_hours'] ?? 1)));
+    $method   = trim($_POST['payment_method'] ?? 'GCash (Simulated)');
+
+    if ($courtId <= 0 || $resDate === '' || $startStr === '') {
+        header("Location: Book_Court.html?error=Invalid+booking+details");
+        exit;
+    }
+
+    $cStmt = sqlsrv_query($conn, "SELECT hourly_rate, peak_rate FROM Courts WHERE court_id = ?", [$courtId]);
+    $court = $cStmt ? sqlsrv_fetch_array($cStmt, SQLSRV_FETCH_ASSOC) : null;
+    if (!$court) {
+        header("Location: Book_Court.html?error=Court+not+found");
+        exit;
+    }
+
+    $startHour = (int)substr($startStr, 0, 2);
+    $endHour   = $startHour + $duration;
+    $endStr    = sprintf("%02d:00", $endHour);
+
+    $totalAmount = 0;
+    for ($h = $startHour; $h < $endHour; $h++) {
+        $totalAmount += ($h >= 16 && !empty($court['peak_rate'])) ? (float)$court['peak_rate'] : (float)$court['hourly_rate'];
+    }
+
+    // Conflict check
+    $conflictSql = "SELECT reservation_id FROM CourtReservations
+                    WHERE court_id = ? AND reservation_date = ? AND status IN ('Pending','Confirmed')
+                    AND (start_time < ? AND end_time > ?)";
+    $confStmt = sqlsrv_query($conn, $conflictSql, [$courtId, $resDate, $endStr, $startStr]);
+    if ($confStmt && sqlsrv_fetch_array($confStmt, SQLSRV_FETCH_ASSOC)) {
+        header("Location: Book_Court.html?error=Selected+time+slot+is+already+reserved");
+        exit;
+    }
+
+    $bookingRef = 'CRT-' . strtoupper(substr(uniqid(), -6));
+    $insSql = "INSERT INTO CourtReservations (booking_ref, user_id, court_id, reservation_date, start_time, end_time, duration_hours, total_amount, status, created_at)
+               OUTPUT INSERTED.reservation_id
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'Confirmed', GETDATE())";
+    $insStmt = sqlsrv_query($conn, $insSql, [$bookingRef, $userId, $courtId, $resDate, $startStr, $endStr, $duration, $totalAmount]);
+
+    if ($insStmt && ($resRow = sqlsrv_fetch_array($insStmt, SQLSRV_FETCH_ASSOC))) {
+        $resId = (int)$resRow['reservation_id'];
+        $receiptNo = 'RCP-' . date('Ymd') . '-' . rand(1000, 9999);
+        $paySql = "INSERT INTO Payments (receipt_no, user_id, booking_type, reference_id, amount, payment_method, payment_status, paid_at)
+                   VALUES (?, ?, 'CourtReservation', ?, ?, ?, 'Paid', GETDATE())";
+        sqlsrv_query($conn, $paySql, [$receiptNo, $userId, $resId, $totalAmount, $method]);
+
+        header("Location: Booking.html?success=Court+reserved!+Reference:+" . urlencode($bookingRef));
+        exit;
+    }
+
+    header("Location: Book_Court.html?error=Failed+to+complete+reservation");
+    exit;
+}
+?>
+
+=== C:\xampp\htdocs\final_proj\Court_Rates.html ===
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ElderGreen Court | Court Rates</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="User_Home.css">
+</head>
+
+<body class="d-flex flex-column min-vh-100 bg-light">
+
+    <!-- Navigation Bar -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-success shadow-sm">
+      <div class="container">
+        <a class="navbar-brand fw-bold d-flex align-items-center" href="User_Home.html">
+          <img src="Court_Logo.png" onerror="this.style.display='none'" alt="ElderGreen Court Logo" height="36" class="me-2 d-inline-block align-middle bg-white rounded p-1">
+          ElderGreen Court
+        </a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
+          <span class="navbar-toggler-icon"></span>
+        </button>
+        
+        <div class="collapse navbar-collapse" id="navbarSupportedContent">
+          <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+            <li class="nav-item">
+              <a class="nav-link" href="User_Home.html">Home</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="Book_Court.html">Book a Court</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="User_Home.html#sessions">Open Play</a>
+            </li>
+          </ul>
+
+          <div class="d-flex align-items-center gap-2">
+            <a href="Booking.html" class="btn btn-outline-light btn-sm">My Bookings</a>
+            <a href="User_profile.html" class="btn btn-outline-light btn-sm">Profile</a>
+            <button type="button" class="btn btn-outline-light btn-sm" data-bs-toggle="modal" data-bs-target="#logoutModal">
+              Log out
+            </button>
+          </div>
+        </div>
+      </div>
+    </nav>
+
+    <!-- Main Court Rates Content -->
+    <main class="container my-5">
+      <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+        <div>
+          <span class="badge bg-success mb-2">Daily Hours: 6:00 AM â€“ 10:00 PM</span>
+          <h2 class="fw-bold mb-1">Court Rates & Session Pricing</h2>
+          <p class="text-muted mb-0">Live hourly court rentals and open play rates pulled directly from our branch database.</p>
+        </div>
+        <a href="Book_Court.html" class="btn btn-success">Book a Private Court</a>
+      </div>
+
+      <!-- Dynamic Hourly Court Rental Rates Table -->
+      <div class="card shadow-sm border-0 mb-5">
+        <div class="card-header bg-white py-3">
+          <h5 class="fw-bold mb-0 text-success">Hourly Private Court Rental by Branch</h5>
+        </div>
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+              <tr>
+                <th>Branch Location</th>
+                <th>Court</th>
+                <th>Off-Peak Rate / Hr</th>
+                <th>Peak Rate / Hr</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="ratesTableBody">
+              <tr><td colspan="5" class="text-center py-4 text-muted">Loading branch rates from database...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Open Play & Session Pricing Cards -->
+      <h4 class="fw-bold mb-3">Open Play & Gear Rentals</h4>
+      <div class="row g-4">
+        <div class="col-md-4">
+          <div class="card shadow-sm border-0 h-100">
+            <div class="card-body d-flex flex-column">
+              <span class="badge bg-success align-self-start mb-2">Per Player</span>
+              <h5 class="card-title fw-bold">Casual Open Play</h5>
+              <p class="fs-4 fw-bold text-success mb-2">&#8369;200.00 <span class="fs-6 text-muted fw-normal">/ session</span></p>
+              <p class="text-muted small">Open to all skill levels with rotating court matches and community hosts.</p>
+              <a href="Join_Casual.html" class="btn btn-outline-success mt-auto w-100">Join Casual</a>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-md-4">
+          <div class="card shadow-sm border-0 h-100">
+            <div class="card-body d-flex flex-column">
+              <span class="badge bg-success align-self-start mb-2">Per Player</span>
+              <h5 class="card-title fw-bold">Mixed Doubles Open Play</h5>
+              <p class="fs-4 fw-bold text-success mb-2">&#8369;250.00 <span class="fs-6 text-muted fw-normal">/ session</span></p>
+              <p class="text-muted small">Structured doubles rotations for pairs and solo players across all skill levels.</p>
+              <a href="Join_Mixed.html" class="btn btn-outline-success mt-auto w-100">View Mixed Sessions</a>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-md-4">
+          <div class="card shadow-sm border-0 h-100">
+            <div class="card-body d-flex flex-column">
+              <span class="badge bg-secondary align-self-start mb-2">On-Site Add-Ons</span>
+              <h5 class="card-title fw-bold">Paddle & Ball Rental</h5>
+              <p class="fs-4 fw-bold text-success mb-2">&#8369;80.00 <span class="fs-6 text-muted fw-normal">/ paddle</span></p>
+              <p class="text-muted small">Includes a regulation pickleball paddle and court balls at the front desk.</p>
+              <a href="Booking.html" class="btn btn-outline-secondary mt-auto w-100">My Bookings</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- Logout Modal -->
+    <div class="modal fade" id="logoutModal" tabindex="-1" aria-hidden="true">
+      <div class="modal-dialog modal-dialog-centered modal-sm">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h6 class="modal-title fw-bold">Confirm Logout</h6>
+            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+          </div>
+          <div class="modal-body small">Are you sure you want to logout?</div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+            <a href="Logout.php" class="btn btn-danger btn-sm">Yes, Log out</a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <footer class="bg-success text-white text-center py-4 mt-auto">
+      <div class="container">
+        <p class="mb-1 fw-semibold">ElderGreen Court</p>
+        <p class="mb-0 small">&copy; 2026 COURT OF APPEAL. All rights reserved.</p>
+      </div>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>
+
+=== C:\xampp\htdocs\final_proj\db.php ===
+<?php
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
+
+$serverName = "MSI\\SQLEXPRESS";
+$connectionOptions = [
+    "Database" => "DLSUD",
+    "CharacterSet" => "UTF-8"
+];
+
+$conn = sqlsrv_connect($serverName, $connectionOptions);
+
+if ($conn === false) {
+    if (isset($_GET['api'])) {
+        header('Content-Type: application/json');
+        http_response_code(500);
+        echo json_encode(['error' => 'Database connection failed', 'details' => sqlsrv_errors()]);
+        exit;
+    }
+    die("MSSQL Connection Failed: " . print_r(sqlsrv_errors(), true));
+}
+
+function getCsrfToken() {
+    if (empty($_SESSION['csrf_token'])) {
+        $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+    }
+    return $_SESSION['csrf_token'];
+}
+
+function verifyCsrfToken($token) {
+    return isset($_SESSION['csrf_token']) && hash_equals($_SESSION['csrf_token'], (string)$token);
+}
+
+function jsonResponse($data, $status = 200) {
+    header('Content-Type: application/json');
+    http_response_code($status);
+    echo json_encode($data);
+    exit;
+}
+
+function requireLogin($role = null) {
+    if (empty($_SESSION['user_id'])) {
+        if (isset($_GET['api'])) {
+            jsonResponse(['error' => 'Unauthorized'], 401);
+        }
+        header("Location: Login.html?error=login_required");
+        exit;
+    }
+    if ($role !== null && ($_SESSION['role'] ?? '') !== $role) {
+        if (isset($_GET['api'])) {
+            jsonResponse(['error' => 'Forbidden'], 403);
+        }
+        header("Location: Login.html?error=access_denied");
+        exit;
+    }
+}
+
+function formatSqlDate($val) {
+    if ($val instanceof DateTime) {
+        return $val->format('Y-m-d');
+    }
+    return (string)$val;
+}
+
+function formatSqlTime($val) {
+    if ($val instanceof DateTime) {
+        return $val->format('H:i');
+    }
+    return substr((string)$val, 0, 5);
+}
+?>
+
+=== C:\xampp\htdocs\final_proj\Home.html ===
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ElderGreen Court | COURT OF APPEAL</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body class="d-flex flex-column min-vh-100" style="background: linear-gradient(rgba(15, 23, 20, 0.72), rgba(15, 23, 20, 0.78)), url('pickball.png') center/cover no-repeat fixed;">
+
+    <!-- Navigation Bar -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-success shadow-sm">
+      <div class="container-fluid">
+        <a class="navbar-brand fw-bold d-flex align-items-center" href="Home.html">
+          <img src="Court_Logo.png" onerror="this.style.display='none'" alt="Logo" height="32" class="me-2 bg-white rounded p-1">
+          ElderGreen Court
+        </a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
+          <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="navbarSupportedContent">
+          <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+            <li class="nav-item">
+              <a class="nav-link active" aria-current="page" href="Home.html">Home</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="Login.html">Book a Court</a>
+            </li>
+            <li class="nav-item dropdown">
+              <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                Branches
+              </a>
+              <ul class="dropdown-menu" id="publicBranchesDropdown">
+                <li><span class="dropdown-item-text text-muted small">Loading branches...</span></li>
+              </ul>
+            </li>
+          </ul>
+          <div class="d-flex gap-2">
+            <a href="Login.html" class="btn btn-outline-light">Log-In</a>
+            <a href="SignIn.html" class="btn btn-light text-success fw-semibold">Register</a>
+          </div>
+        </div>
+      </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <section class="hero-section flex-grow-1 d-flex align-items-center">
+      <div class="hero-overlay w-100 py-5" style="background: transparent;">
+        <div class="container text-center text-white">
+          <h1 class="display-4 fw-bold">FIND YOUR COURT. PLAY YOUR GAME.</h1>
+          <p class="lead mb-4">Discover pickleball courts across our branches. Reserve your game in just a few clicks.</p>
+          <a href="Login.html" class="btn btn-success btn-lg px-4 shadow">Explore Courts</a>
+        </div>
+      </div>
+    </section>
+
+    <footer class="bg-success text-white text-center py-4 mt-auto">
+      <p class="mb-0">&copy; 2026 COURT OF APPEAL &bull; ElderGreen Court. All rights reserved.</p>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>
+
+=== C:\xampp\htdocs\final_proj\Home.php ===
+<?php
+require_once 'db.php';
+
+if (isset($_GET['api'])) {
+    $venues = [];
+    $stmt = sqlsrv_query($conn, "SELECT venue_id, venue_name, location, contact_number FROM Venues ORDER BY venue_id ASC");
+    if ($stmt) {
+        while ($row = sqlsrv_fetch_array($stmt, SQLSRV_FETCH_ASSOC)) {
+            $venues[] = $row;
+        }
+    }
+
+    $rates = [];
+    $rateSql = "SELECT c.court_id, c.court_name, c.sport_type, c.hourly_rate, c.peak_rate, c.status, v.venue_id, v.venue_name, v.location
+                FROM Courts c
+                INNER JOIN Venues v ON c.venue_id = v.venue_id
+                ORDER BY v.venue_id ASC, c.court_name ASC";
+    $rStmt = sqlsrv_query($conn, $rateSql);
+    if ($rStmt) {
+        while ($row = sqlsrv_fetch_array($rStmt, SQLSRV_FETCH_ASSOC)) {
+            $rates[] = $row;
+        }
+    }
+
+    jsonResponse([
+        'csrf_token' => getCsrfToken(),
+        'logged_in'  => !empty($_SESSION['user_id']),
+        'role'       => $_SESSION['role'] ?? null,
+        'username'   => $_SESSION['username'] ?? null,
+        'full_name'  => $_SESSION['full_name'] ?? null,
+        'venues'     => $venues,
+        'courts'     => $rates
+    ]);
+}
+
+if (!empty($_SESSION['user_id'])) {
+    if (($_SESSION['role'] ?? '') === 'admin') {
+        header("Location: Admin_DashBoard.html");
+    } else {
+        header("Location: User_Home.html");
+    }
+    exit;
+}
+
+header("Location: Home.html");
+exit;
+?>
+
+=== C:\xampp\htdocs\final_proj\index.html ===
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="refresh" content="0; url=Home.php">
+    <title>Redirecting - ElderGreen Court</title>
+</head>
+<body>
+    <p>Redirecting to <a href="Home.php">ElderGreen Court</a>...</p>
+</body>
+</html>
+
+=== C:\xampp\htdocs\final_proj\Join_Casual.html ===
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ElderGreen Court | Join Casual Open Play</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="User_Home.css">
+</head>
+
+<body class="d-flex flex-column min-vh-100 bg-light">
+
+    <!-- Navigation Bar -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-success shadow-sm">
+      <div class="container">
+        <a class="navbar-brand fw-bold d-flex align-items-center" href="User_Home.html">
+          <img src="Court_Logo.png" onerror="this.style.display='none'" alt="ElderGreen Court Logo" height="36" class="me-2 d-inline-block align-middle bg-white rounded p-1">
+          ElderGreen Court
+        </a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarSupportedContent">
+          <span class="navbar-toggler-icon"></span>
+        </button>
+        
+        <div class="collapse navbar-collapse" id="navbarSupportedContent">
+          <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+            <li class="nav-item"><a class="nav-link" href="User_Home.html">Home</a></li>
+            <li class="nav-item"><a class="nav-link" href="Book_Court.html">Book a Court</a></li>
+            <li class="nav-item"><a class="nav-link active" aria-current="page" href="User_Home.html#sessions">Open Play</a></li>
+          </ul>
+
+          <div class="d-flex align-items-center gap-2">
+            <a href="Booking.html" class="btn btn-outline-light btn-sm">My Bookings</a>
+            <a href="User_profile.html" class="btn btn-outline-light btn-sm">Profile</a>
+            <button type="button" class="btn btn-outline-light btn-sm" data-bs-toggle="modal" data-bs-target="#logoutModal">Log out</button>
+          </div>
+        </div>
+      </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="container my-5">
+      <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+        <div>
+          <span class="badge bg-success mb-2">Open Play &bull; All Skill Levels</span>
+          <h2 class="fw-bold mb-1">Casual Open Play Sessions</h2>
+          <p class="text-muted mb-0">Drop in for friendly, relaxed rallies. View live slot counts, check who is playing, and reserve spots.</p>
+        </div>
+        <a href="User_Home.html#sessions" class="btn btn-outline-success">Back to Play Styles</a>
+      </div>
+
+      <div id="alertBox"></div>
+
+      <!-- Filter Bar (Branch & Date) -->
+      <div class="card shadow-sm border-0 mb-4">
+        <div class="card-body">
+          <form id="filterCasualForm" class="row g-3 align-items-end">
+            <div class="col-md-4">
+              <label for="filterBranch" class="form-label fw-semibold small">Branch / Location</label>
+              <select class="form-select venue-dropdown" id="filterBranch" name="venue_id" data-include-all="true">
+                <option value="all" selected>All Branches</option>
+              </select>
+            </div>
+            <div class="col-md-4">
+              <label for="filterDate" class="form-label fw-semibold small">Date (Optional)</label>
+              <input type="date" class="form-control" id="filterDate" name="session_date">
+            </div>
+            <div class="col-md-4 d-flex gap-2">
+              <button type="submit" class="btn btn-success w-100">Filter Sessions</button>
+              <button type="button" id="resetFilterBtn" class="btn btn-outline-secondary">Reset</button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- Dynamic Casual Session Listings -->
+      <div class="row g-4" id="casualSessionsContainer">
+        <div class="col-12 text-center py-5 text-muted">Loading available Casual Open Play sessions...</div>
+      </div>
+    </main>
+
+    <!-- Join / Reserve Slot Modal -->
+    <div class="modal fade" id="joinSessionModal" tabindex="-1" aria-hidden="true">
+      <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+          <div class="modal-header bg-success text-white">
+            <h5 class="modal-title fw-bold">Join Casual Open Play</h5>
+            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+          </div>
+          <form action="Join_Casual.php" method="POST">
+            <div class="modal-body">
+              <input type="hidden" name="csrf_token" class="csrf-token-field" value="">
+              <input type="hidden" name="action" value="join">
+              <input type="hidden" name="session_id" id="modalSessionId" value="">
+
+              <p class="fw-bold mb-1" id="modalSessionTitle">Session Title</p>
+              <p class="text-muted small mb-3" id="modalSessionMeta">Venue &bull; Date & Time</p>
+
+              <div class="mb-3">
+                <label for="slotCount" class="form-label fw-semibold">Number of Slots to Reserve</label>
+                <select class="form-select" id="slotCount" name="slots_reserved" required></select>
+              </div>
+
+              <div class="mb-3">
+                <label for="guestNames" class="form-label fw-semibold">Guest Name(s) <span class="text-muted fw-normal">(Optional)</span></label>
+                <input type="text" class="form-control" id="guestNames" name="guest_names" placeholder="e.g., Jamie Cruz, Sam Reyes">
+              </div>
+
+              <div class="mb-3">
+                <label for="paymentMethod" class="form-label fw-semibold">Simulated Payment Method</label>
+                <select class="form-select" id="paymentMethod" name="payment_method" required>
+                  <option value="GCash (Simulated)">GCash (Simulated)</option>
+                  <option value="Cash at Front Desk">Cash at Front Desk</option>
+                  <option value="Maya (Simulated)">Maya (Simulated)</option>
+                </select>
+              </div>
+            </div>
+            <div class="modal-footer">
+              <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+              <button type="submit" class="btn btn-success btn-sm">Confirm & Join</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- Logout Modal -->
+    <div class="modal fade" id="logoutModal" tabindex="-1" aria-hidden="true">
+      <div class="modal-dialog modal-dialog-centered modal-sm">
+        <div class="modal-content">
+          <div class="modal-header"><h6 class="modal-title fw-bold">Confirm Logout</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+          <div class="modal-body small">Are you sure you want to logout?</div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+            <a href="Logout.php" class="btn btn-danger btn-sm">Yes, Log out</a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <footer class="bg-success text-white text-center py-4 mt-auto">
+      <div class="container">
+        <p class="mb-1 fw-semibold">ElderGreen Court</p>
+        <p class="mb-0 small">&copy; 2026 COURT OF APPEAL. All rights reserved.</p>
+      </div>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="js/app.js"></script>
+    <script src="js/openplay.js"></script>
+</body>
+</html>
+
+=== C:\xampp\htdocs\final_proj\Join_Casual.php ===
+<?php
+require_once 'db.php';
+requireLogin();
+
+if (isset($_GET['api'])) {
+    $venueId = $_GET['venue_id'] ?? 'all';
+    $date    = trim($_GET['session_date'] ?? '');
+
+    $sql = "SELECT s.session_id, s.title, s.session_type, s.session_date, s.start_time, s.end_time, s.max_capacity, s.price_per_slot, s.status,
+                   c.court_name, v.venue_id, v.venue_name, v.location,
+                   ISNULL((SELECT SUM(slots_reserved) FROM OpenPlayParticipants p WHERE p.session_id = s.session_id AND p.status = 'Joined'), 0) AS joined_slots
+            FROM OpenPlaySessions s
+            INNER JOIN Courts c ON s.court_id = c.court_id
+            INNER JOIN Venues v ON c.venue_id = v.venue_id
+            WHERE s.session_type = 'Casual' AND s.status = 'Open'";
+    $params = [];
+
+    if ($venueId !== 'all' && is_numeric($venueId)) {
+        $sql .= " AND v.venue_id = ?";
+        $params[] = (int)$venueId;
+    }
+    if ($date !== '') {
+        $sql .= " AND s.session_date = ?";
+        $params[] = $date;
+    }
+    $sql .= " ORDER BY s.session_date ASC, s.start_time ASC";
+
+    $stmt = sqlsrv_query($conn, $sql, $params);
+    $sessions = [];
+    if ($stmt) {
+        while ($row = sqlsrv_fetch_array($stmt, SQLSRV_FETCH_ASSOC)) {
+            $row['session_date'] = formatSqlDate($row['session_date']);
+            $row['start_time']   = formatSqlTime($row['start_time']);
+            $row['end_time']     = formatSqlTime($row['end_time']);
+            $row['slots_left']   = max(0, (int)$row['max_capacity'] - (int)$row['joined_slots']);
+            $sessions[] = $row;
+        }
+    }
+    jsonResponse(['sessions' => $sessions]);
+}
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $userId    = (int)$_SESSION['user_id'];
+    $sessionId = (int)($_POST['session_id'] ?? 0);
+    $slots     = max(1, (int)($_POST['slots_reserved'] ?? 1));
+    $guests    = trim($_POST['guest_names'] ?? '');
+    $method    = trim($_POST['payment_method'] ?? 'GCash (Simulated)');
+
+    $sStmt = sqlsrv_query($conn, "SELECT max_capacity, price_per_slot FROM OpenPlaySessions WHERE session_id = ? AND status = 'Open'", [$sessionId]);
+    $sess  = $sStmt ? sqlsrv_fetch_array($sStmt, SQLSRV_FETCH_ASSOC) : null;
+    if (!$sess) {
+        header("Location: Join_Casual.html?error=Session+not+available");
+        exit;
+    }
+
+    $cStmt = sqlsrv_query($conn, "SELECT ISNULL(SUM(slots_reserved), 0) AS taken FROM OpenPlayParticipants WHERE session_id = ? AND status = 'Joined'", [$sessionId]);
+    $taken = $cStmt ? (int)sqlsrv_fetch_array($cStmt, SQLSRV_FETCH_ASSOC)['taken'] : 0;
+
+    if ($taken + $slots > (int)$sess['max_capacity']) {
+        header("Location: Join_Casual.html?error=Not+enough+slots+remaining");
+        exit;
+    }
+
+    $totalAmount = (float)$sess['price_per_slot'] * $slots;
+    $bookingRef  = 'OP-' . strtoupper(substr(uniqid(), -6));
+
+    $insSql = "INSERT INTO OpenPlayParticipants (booking_ref, session_id, user_id, slots_reserved, guest_names, skill_preference, total_amount, status, joined_at)
+               OUTPUT INSERTED.participant_id
+               VALUES (?, ?, ?, ?, ?, 'All Levels', ?, 'Joined', GETDATE())";
+    $insStmt = sqlsrv_query($conn, $insSql, [$bookingRef, $sessionId, $userId, $slots, $guests, $totalAmount]);
+
+    if ($insStmt && ($pRow = sqlsrv_fetch_array($insStmt, SQLSRV_FETCH_ASSOC))) {
+        $partId = (int)$pRow['participant_id'];
+        $receiptNo = 'RCP-' . date('Ymd') . '-' . rand(1000, 9999);
+        sqlsrv_query($conn, "INSERT INTO Payments (receipt_no, user_id, booking_type, reference_id, amount, payment_method, payment_status, paid_at) VALUES (?, ?, 'OpenPlay', ?, ?, ?, 'Paid', GETDATE())", [$receiptNo, $userId, $partId, $totalAmount, $method]);
+
+        header("Location: Booking.html?success=Joined+Casual+Open+Play!+Ref:+" . urlencode($bookingRef));
+        exit;
+    }
+
+    header("Location: Join_Casual.html?error=Unable+to+join+session");
+    exit;
+}
+?>
+
+=== C:\xampp\htdocs\final_proj\Join_Mixed.html ===
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ElderGreen Court | Mixed Doubles</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="User_Home.css">
+</head>
+
+<body class="d-flex flex-column min-vh-100 bg-light">
+
+    <!-- Navigation Bar -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-success shadow-sm">
+      <div class="container">
+        <a class="navbar-brand fw-bold d-flex align-items-center" href="User_Home.html">
+          <img src="Court_Logo.png" onerror="this.style.display='none'" alt="ElderGreen Court Logo" height="36" class="me-2 d-inline-block align-middle bg-white rounded p-1">
+          ElderGreen Court
+        </a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarSupportedContent">
+          <span class="navbar-toggler-icon"></span>
+        </button>
+        
+        <div class="collapse navbar-collapse" id="navbarSupportedContent">
+          <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+            <li class="nav-item"><a class="nav-link" href="User_Home.html">Home</a></li>
+            <li class="nav-item"><a class="nav-link" href="Book_Court.html">Book a Court</a></li>
+            <li class="nav-item"><a class="nav-link active" aria-current="page" href="User_Home.html#sessions">Open Play</a></li>
+          </ul>
+
+          <div class="d-flex align-items-center gap-2">
+            <a href="Booking.html" class="btn btn-outline-light btn-sm">My Bookings</a>
+            <a href="User_profile.html" class="btn btn-outline-light btn-sm">Profile</a>
+            <button type="button" class="btn btn-outline-light btn-sm" data-bs-toggle="modal" data-bs-target="#logoutModal">Log out</button>
+          </div>
+        </div>
+      </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="container my-5">
+      <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+        <div>
+          <span class="badge bg-success mb-2">2v2 Format &bull; Partner &amp; Group Play</span>
+          <h2 class="fw-bold mb-1">Mixed Doubles Sessions</h2>
+          <p class="text-muted mb-0">Join scheduled mixed doubles open play rotations solo, with a partner, or as a group of four.</p>
+        </div>
+        <a href="User_Home.html#sessions" class="btn btn-outline-success">Back to Play Styles</a>
+      </div>
+
+      <div id="alertBox"></div>
+
+      <!-- Filter Bar (Branch & Date) -->
+      <div class="card shadow-sm border-0 mb-4">
+        <div class="card-body">
+          <form id="filterMixedForm" class="row g-3 align-items-end">
+            <div class="col-md-4">
+              <label for="filterBranch" class="form-label fw-semibold small">Branch / Location</label>
+              <select class="form-select venue-dropdown" id="filterBranch" name="venue_id" data-include-all="true">
+                <option value="all" selected>All Branches</option>
+              </select>
+            </div>
+            <div class="col-md-4">
+              <label for="filterDate" class="form-label fw-semibold small">Date (Optional)</label>
+              <input type="date" class="form-control" id="filterDate" name="session_date">
+            </div>
+            <div class="col-md-4 d-flex gap-2">
+              <button type="submit" class="btn btn-success w-100">Filter Mixed Doubles</button>
+              <button type="button" id="resetFilterBtn" class="btn btn-outline-secondary">Reset</button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- Dynamic Mixed Doubles Session Listings -->
+      <div class="row g-4" id="mixedSessionsContainer">
+        <div class="col-12 text-center py-5 text-muted">Loading available Mixed Doubles sessions...</div>
+      </div>
+    </main>
+
+    <!-- Join Mixed Doubles Modal -->
+    <div class="modal fade" id="joinMixedModal" tabindex="-1" aria-hidden="true">
+      <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+          <div class="modal-header bg-success text-white">
+            <h5 class="modal-title fw-bold">Reserve Mixed Doubles</h5>
+            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+          </div>
+          <form action="Join_Mixed.php" method="POST">
+            <div class="modal-body">
+              <input type="hidden" name="csrf_token" class="csrf-token-field" value="">
+              <input type="hidden" name="action" value="join">
+              <input type="hidden" name="session_id" id="modalSessionId" value="">
+
+              <p class="fw-bold mb-1" id="modalSessionTitle">Mixed Doubles Session</p>
+              <p class="text-muted small mb-3" id="modalSessionMeta">Venue &bull; Date & Time</p>
+
+              <div class="mb-3">
+                <label for="mixedSlots" class="form-label fw-semibold">Booking Option</label>
+                <select class="form-select" id="mixedSlots" name="slots_reserved" required></select>
+              </div>
+
+              <div class="mb-3">
+                <label for="partnerName" class="form-label fw-semibold">Partner / Group Player Name(s) <span class="text-muted fw-normal">(Optional if solo)</span></label>
+                <input type="text" class="form-control" id="partnerName" name="guest_names" placeholder="e.g., Jamie Cruz">
+              </div>
+
+              <div class="mb-3">
+                <label for="pairSkill" class="form-label fw-semibold">Skill Level Preference</label>
+                <select class="form-select" id="pairSkill" name="skill_level">
+                  <option value="Beginner">Beginner</option>
+                  <option value="Intermediate" selected>Intermediate</option>
+                  <option value="Advanced">Advanced</option>
+                </select>
+              </div>
+
+              <div class="mb-3">
+                <label for="paymentMethod" class="form-label fw-semibold">Simulated Payment Method</label>
+                <select class="form-select" id="paymentMethod" name="payment_method" required>
+                  <option value="GCash (Simulated)">GCash (Simulated)</option>
+                  <option value="Cash at Front Desk">Cash at Front Desk</option>
+                  <option value="Maya (Simulated)">Maya (Simulated)</option>
+                </select>
+              </div>
+            </div>
+            <div class="modal-footer">
+              <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+              <button type="submit" class="btn btn-success btn-sm">Confirm Reservation</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- Logout Modal -->
+    <div class="modal fade" id="logoutModal" tabindex="-1" aria-hidden="true">
+      <div class="modal-dialog modal-dialog-centered modal-sm">
+        <div class="modal-content">
+          <div class="modal-header"><h6 class="modal-title fw-bold">Confirm Logout</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+          <div class="modal-body small">Are you sure you want to logout?</div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+            <a href="Logout.php" class="btn btn-danger btn-sm">Yes, Log out</a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <footer class="bg-success text-white text-center py-4 mt-auto">
+      <div class="container">
+        <p class="mb-1 fw-semibold">ElderGreen Court</p>
+        <p class="mb-0 small">&copy; 2026 COURT OF APPEAL. All rights reserved.</p>
+      </div>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="js/app.js"></script>
+    <script src="js/openplay.js"></script>
+</body>
+</html>
+
+=== C:\xampp\htdocs\final_proj\Join_Mixed.php ===
+<?php
+require_once 'db.php';
+requireLogin();
+
+if (isset($_GET['api'])) {
+    $venueId = $_GET['venue_id'] ?? 'all';
+    $date    = trim($_GET['session_date'] ?? '');
+
+    $sql = "SELECT s.session_id, s.title, s.session_type, s.session_date, s.start_time, s.end_time, s.max_capacity, s.price_per_slot, s.status,
+                   c.court_name, v.venue_id, v.venue_name, v.location,
+                   ISNULL((SELECT SUM(slots_reserved) FROM OpenPlayParticipants p WHERE p.session_id = s.session_id AND p.status = 'Joined'), 0) AS joined_slots
+            FROM OpenPlaySessions s
+            INNER JOIN Courts c ON s.court_id = c.court_id
+            INNER JOIN Venues v ON c.venue_id = v.venue_id
+            WHERE s.session_type = 'Mixed Doubles' AND s.status = 'Open'";
+    $params = [];
+
+    if ($venueId !== 'all' && is_numeric($venueId)) {
+        $sql .= " AND v.venue_id = ?";
+        $params[] = (int)$venueId;
+    }
+    if ($date !== '') {
+        $sql .= " AND s.session_date = ?";
+        $params[] = $date;
+    }
+    $sql .= " ORDER BY s.session_date ASC, s.start_time ASC";
+
+    $stmt = sqlsrv_query($conn, $sql, $params);
+    $sessions = [];
+    if ($stmt) {
+        while ($row = sqlsrv_fetch_array($stmt, SQLSRV_FETCH_ASSOC)) {
+            $row['session_date'] = formatSqlDate($row['session_date']);
+            $row['start_time']   = formatSqlTime($row['start_time']);
+            $row['end_time']     = formatSqlTime($row['end_time']);
+            $row['slots_left']   = max(0, (int)$row['max_capacity'] - (int)$row['joined_slots']);
+            $sessions[] = $row;
+        }
+    }
+    jsonResponse(['sessions' => $sessions]);
+}
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $userId    = (int)$_SESSION['user_id'];
+    $sessionId = (int)($_POST['session_id'] ?? 0);
+    $slots     = max(1, (int)($_POST['slots_reserved'] ?? 1));
+    $guests    = trim($_POST['guest_names'] ?? '');
+    $skill     = trim($_POST['skill_level'] ?? 'Intermediate');
+    $method    = trim($_POST['payment_method'] ?? 'GCash (Simulated)');
+
+    $sStmt = sqlsrv_query($conn, "SELECT max_capacity, price_per_slot FROM OpenPlaySessions WHERE session_id = ? AND status = 'Open'", [$sessionId]);
+    $sess  = $sStmt ? sqlsrv_fetch_array($sStmt, SQLSRV_FETCH_ASSOC) : null;
+    if (!$sess) {
+        header("Location: Join_Mixed.html?error=Session+not+available");
+        exit;
+    }
+
+    $cStmt = sqlsrv_query($conn, "SELECT ISNULL(SUM(slots_reserved), 0) AS taken FROM OpenPlayParticipants WHERE session_id = ? AND status = 'Joined'", [$sessionId]);
+    $taken = $cStmt ? (int)sqlsrv_fetch_array($cStmt, SQLSRV_FETCH_ASSOC)['taken'] : 0;
+
+    if ($taken + $slots > (int)$sess['max_capacity']) {
+        header("Location: Join_Mixed.html?error=Not+enough+slots+remaining");
+        exit;
+    }
+
+    $totalAmount = (float)$sess['price_per_slot'] * $slots;
+    $bookingRef  = 'MXD-' . strtoupper(substr(uniqid(), -6));
+
+    $insSql = "INSERT INTO OpenPlayParticipants (booking_ref, session_id, user_id, slots_reserved, guest_names, skill_preference, total_amount, status, joined_at)
+               OUTPUT INSERTED.participant_id
+               VALUES (?, ?, ?, ?, ?, ?, ?, 'Joined', GETDATE())";
+    $insStmt = sqlsrv_query($conn, $insSql, [$bookingRef, $sessionId, $userId, $slots, $guests, $skill, $totalAmount]);
+
+    if ($insStmt && ($pRow = sqlsrv_fetch_array($insStmt, SQLSRV_FETCH_ASSOC))) {
+        $partId = (int)$pRow['participant_id'];
+        $receiptNo = 'RCP-' . date('Ymd') . '-' . rand(1000, 9999);
+        sqlsrv_query($conn, "INSERT INTO Payments (receipt_no, user_id, booking_type, reference_id, amount, payment_method, payment_status, paid_at) VALUES (?, ?, 'OpenPlay', ?, ?, ?, 'Paid', GETDATE())", [$receiptNo, $userId, $partId, $totalAmount, $method]);
+
+        header("Location: Booking.html?success=Reserved+Mixed+Doubles!+Ref:+" . urlencode($bookingRef));
+        exit;
+    }
+
+    header("Location: Join_Mixed.html?error=Unable+to+join+session");
+    exit;
+}
+?>
+
+=== C:\xampp\htdocs\final_proj\Login.html ===
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Log In - COURT OF APPEAL</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="Login_style.css">
+</head>
+
+<body class="d-flex flex-column min-vh-100" style="background: linear-gradient(rgba(15, 23, 20, 0.72), rgba(15, 23, 20, 0.78)), url('pickball.png') center/cover no-repeat fixed;">
+
+    <!-- Navigation Bar -->
+    <ul class="nav justify-content-center bg-success py-2 fs-5">
+      <li class="nav-item">
+        <a class="nav-link active text-white" aria-current="page" href="Home.html">Return to Home</a>
+      </li>
+      <li class="nav-item">
+        <a class="nav-link text-white" href="SignIn.html">Register</a>
+      </li>
+    </ul>
+
+    <!-- Hero Section -->
+    <section class="hero-section flex-grow-1 d-flex align-items-center">
+      <div class="hero-overlay w-100 py-5" style="background: transparent;">
+        <div class="container">
+          <div class="mx-auto p-4 rounded text-white text-start shadow-lg" style="max-width: 420px; background-color: rgba(15, 23, 20, 0.88); border: 1px solid rgba(255,255,255,0.12);">
+            <h4 class="fw-bold mb-3 text-center">Account Log-In</h4>
+            <div id="alertBox"></div>
+
+            <form action="Login.php" method="POST">
+              <input type="hidden" name="csrf_token" class="csrf-token-field" value="">
+
+              <div class="mb-3">
+                <label for="loginIdentifier" class="form-label">Email or Username</label>
+                <input type="text" class="form-control" id="loginIdentifier" name="login_id" placeholder="Enter email or username" required>
+                <div class="form-text text-light">Players may use email or username. Admins use admin username.</div>
+              </div>
+
+              <div class="mb-3">
+                <label for="loginPassword" class="form-label">Password</label>
+                <input type="password" class="form-control" id="loginPassword" name="password" placeholder="Enter password" required>
+              </div>
+
+              <button type="submit" class="btn btn-success w-100 fw-semibold">Log In</button>
+            </form>
+
+            <div class="text-center mt-3 small">
+              Don't have an account? <a href="SignIn.html" class="text-warning text-decoration-none fw-semibold">Register here</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="bg-success text-white text-center py-4 mt-auto">
+      <p class="mb-0">&copy; 2026 COURT OF APPEAL. All rights reserved.</p>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>
+
+=== C:\xampp\htdocs\final_proj\Login.php ===
+<?php
+require_once 'db.php';
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $loginId  = trim($_POST['login_id'] ?? '');
+    $password = $_POST['password'] ?? '';
+
+    if ($loginId === '' || $password === '') {
+        header("Location: Login.html?error=Please+enter+your+credentials");
+        exit;
+    }
+
+    $sql = "SELECT u.user_id, u.username, u.email, u.password_hash, u.role, p.first_name, p.last_name
+            FROM Users u
+            LEFT JOIN UserProfiles p ON u.user_id = p.user_id
+            WHERE u.username = ? OR u.email = ?";
+    $stmt = sqlsrv_query($conn, $sql, [$loginId, $loginId]);
+
+    if ($stmt && ($user = sqlsrv_fetch_array($stmt, SQLSRV_FETCH_ASSOC))) {
+        if (password_verify($password, $user['password_hash'])) {
+            session_regenerate_id(true);
+            $_SESSION['user_id']   = (int)$user['user_id'];
+            $_SESSION['username']  = $user['username'];
+            $_SESSION['role']      = $user['role'];
+            $_SESSION['full_name'] = trim(($user['first_name'] ?? '') . ' ' . ($user['last_name'] ?? '')) ?: $user['username'];
+
+            if ($user['role'] === 'admin') {
+                header("Location: Admin_DashBoard.html");
+            } else {
+                header("Location: User_Home.html");
+            }
+            exit;
+        }
+    }
+
+    header("Location: Login.html?error=Invalid+username/email+or+password");
+    exit;
+}
+
+header("Location: Login.html");
+exit;
+?>
+
+=== C:\xampp\htdocs\final_proj\Login_style.css ===
+/* Login_style.css */
+body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+}
+.hero-section {
+    min-height: 75vh;
+}
+
+=== C:\xampp\htdocs\final_proj\Logout.php ===
+<?php
+require_once 'db.php';
+$_SESSION = [];
+session_destroy();
+header("Location: Home.html");
+exit;
+?>
+
+=== C:\xampp\htdocs\final_proj\Manage_Bookings.html ===
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manage Bookings - COURT OF APPEAL</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="Admin_style.css">
+</head>
+
+<body class="d-flex flex-column min-vh-100">
+
+<ul class="nav justify-content-center bg-success py-2 fs-5">
+    <li class="nav-item"><a class="nav-link text-white" href="Admin_DashBoard.html">Dashboard</a></li>
+    <li class="nav-item"><a class="nav-link text-white" href="Manage_Venues.html">Venues</a></li>
+    <li class="nav-item"><a class="nav-link text-white" href="Manage_Courts.html">Manage Courts</a></li>
+    <li class="nav-item"><a class="nav-link text-white" href="Manage_OpenPlay.html">Open Play</a></li>
+    <li class="nav-item"><a class="nav-link active fw-bold text-white" href="Manage_Bookings.html">Bookings</a></li>
+    <li class="nav-item"><a class="nav-link text-white" href="Manage_Schedules.html">Schedules</a></li>
+    <li class="nav-item"><a class="nav-link text-white" href="Logout.php">Logout</a></li>
+</ul>
+
+<div class="container py-5">
+    <h2 class="fw-bold">Manage Bookings</h2>
+    <p class="text-muted">Review and manage player court reservations.</p>
+
+    <div id="alertBox"></div>
+
+    <div class="table-responsive mt-4">
+        <table class="table table-bordered table-hover bg-white">
+            <thead class="table-success">
+                <tr>
+                    <th>Ref ID</th>
+                    <th>Player</th>
+                    <th>Branch & Court</th>
+                    <th>Date</th>
+                    <th>Time</th>
+                    <th>Amount / Payment</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody id="adminBookingsBody">
+                <tr><td colspan="8" class="text-center py-3 text-muted">Loading reservations...</td></tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<footer class="bg-success text-white text-center py-4 mt-auto">
+    <p class="mb-0">&copy; 2026 COURT OF APPEAL. All rights reserved.</p>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="js/app.js"></script>
+<script src="js/admin_bookings.js"></script>
+</body>
+</html>
+
+=== C:\xampp\htdocs\final_proj\Manage_Bookings.php ===
+<?php
+require_once 'db.php';
+requireLogin('admin');
+
+if (isset($_GET['api'])) {
+    $sql = "SELECT r.reservation_id, r.booking_ref, r.reservation_date, r.start_time, r.end_time, r.total_amount, r.status,
+                   u.username, p.first_name, p.last_name, c.court_name, v.venue_name, pay.payment_method, pay.payment_status
+            FROM CourtReservations r
+            INNER JOIN Users u ON r.user_id = u.user_id
+            LEFT JOIN UserProfiles p ON u.user_id = p.user_id
+            INNER JOIN Courts c ON r.court_id = c.court_id
+            INNER JOIN Venues v ON c.venue_id = v.venue_id
+            LEFT JOIN Payments pay ON pay.booking_type = 'CourtReservation' AND pay.reference_id = r.reservation_id
+            ORDER BY r.reservation_date DESC, r.start_time DESC";
+    $stmt = sqlsrv_query($conn, $sql);
+    $bookings = [];
+    if ($stmt) {
+        while ($row = sqlsrv_fetch_array($stmt, SQLSRV_FETCH_ASSOC)) {
+            $row['reservation_date'] = formatSqlDate($row['reservation_date']);
+            $row['start_time']       = formatSqlTime($row['start_time']);
+            $row['end_time']         = formatSqlTime($row['end_time']);
+            $bookings[] = $row;
+        }
+    }
+    jsonResponse(['bookings' => $bookings]);
+}
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $resId  = (int)($_POST['reservation_id'] ?? 0);
+    $status = trim($_POST['status'] ?? '');
+
+    if ($resId > 0 && in_array($status, ['Confirmed', 'Rejected', 'Cancelled'], true)) {
+        sqlsrv_query($conn, "UPDATE CourtReservations SET status = ? WHERE reservation_id = ?", [$status, $resId]);
+        if ($status === 'Rejected' || $status === 'Cancelled') {
+            sqlsrv_query($conn, "UPDATE Payments SET payment_status = 'Refunded' WHERE booking_type = 'CourtReservation' AND reference_id = ?", [$resId]);
+        }
+        header("Location: Manage_Bookings.html?success=Booking+status+updated+to+" . urlencode($status));
+        exit;
+    }
+}
+?>
+
+=== C:\xampp\htdocs\final_proj\Manage_Courts.html ===
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manage Courts - COURT OF APPEAL</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="Admin_style.css">
+</head>
+
+<body class="d-flex flex-column min-vh-100">
+
+<ul class="nav justify-content-center bg-success py-2 fs-5">
+    <li class="nav-item"><a class="nav-link text-white" href="Admin_DashBoard.html">Dashboard</a></li>
+    <li class="nav-item"><a class="nav-link text-white" href="Manage_Venues.html">Venues</a></li>
+    <li class="nav-item"><a class="nav-link active fw-bold text-white" href="Manage_Courts.html">Manage Courts</a></li>
+    <li class="nav-item"><a class="nav-link text-white" href="Manage_OpenPlay.html">Open Play</a></li>
+    <li class="nav-item"><a class="nav-link text-white" href="Manage_Bookings.html">Bookings</a></li>
+    <li class="nav-item"><a class="nav-link text-white" href="Manage_Schedules.html">Schedules</a></li>
+    <li class="nav-item"><a class="nav-link text-white" href="Logout.php">Logout</a></li>
+</ul>
+
+<div class="container py-5">
+    <h2 class="fw-bold">Manage Courts</h2>
+    <p class="text-muted">Add, update, and manage your pickleball courts across branches.</p>
+
+    <div id="alertBox"></div>
+
+    <div class="d-flex justify-content-between align-items-center my-4">
+        <h4>Registered Courts</h4>
+        <button class="btn btn-success" data-bs-toggle="modal" data-bs-target="#addCourtModal">+ Add New Court</button>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table table-bordered table-hover bg-white">
+            <thead class="table-success">
+                <tr>
+                    <th>Court ID</th>
+                    <th>Court Name</th>
+                    <th>Branch</th>
+                    <th>Sport</th>
+                    <th>Off-Peak / Peak Rate</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody id="courtsTableBody">
+                <tr><td colspan="7" class="text-center py-3 text-muted">Loading courts...</td></tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Add Court Modal -->
+<div class="modal fade" id="addCourtModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-success text-white">
+                <h5 class="modal-title">Add New Court</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form action="Manage_Courts.php" method="POST">
+                    <input type="hidden" name="csrf_token" class="csrf-token-field" value="">
+                    <input type="hidden" name="action" value="create">
+                    <div class="mb-3">
+                        <label class="form-label">Branch / Location</label>
+                        <select class="form-select venue-dropdown" name="venue_id" required></select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Court Name</label>
+                        <input type="text" class="form-control" name="court_name" placeholder="e.g., Court 01" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Sport Type</label>
+                        <select class="form-select" name="sport_type" required>
+                            <option value="Pickleball" selected>Pickleball</option>
+                            <option value="Badminton">Badminton</option>
+                            <option value="Tennis">Tennis</option>
+                        </select>
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-6">
+                            <label class="form-label">Off-Peak Rate (&#8369;)</label>
+                            <input type="number" step="0.01" min="0" class="form-control" name="hourly_rate" placeholder="350.00" required>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label">Peak Rate (&#8369;)</label>
+                            <input type="number" step="0.01" min="0" class="form-control" name="peak_rate" placeholder="430.00" required>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Status</label>
+                        <select class="form-select" name="status" required>
+                            <option value="Available">Available</option>
+                            <option value="Unavailable">Unavailable</option>
+                            <option value="Maintenance">Under Maintenance</option>
+                        </select>
+                    </div>
+                    <button type="submit" class="btn btn-success w-100">Add Court</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Edit Court Modal -->
+<div class="modal fade" id="editCourtModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title">Edit Court</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form action="Manage_Courts.php" method="POST">
+                    <input type="hidden" name="csrf_token" class="csrf-token-field" value="">
+                    <input type="hidden" name="action" value="update">
+                    <input type="hidden" name="court_id" id="editCourtId">
+                    <div class="mb-3">
+                        <label class="form-label">Branch / Location</label>
+                        <select class="form-select venue-dropdown" id="editVenueId" name="venue_id" required></select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Court Name</label>
+                        <input type="text" class="form-control" id="editCourtName" name="court_name" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Sport Type</label>
+                        <select class="form-select" id="editSportType" name="sport_type" required>
+                            <option value="Pickleball">Pickleball</option>
+                            <option value="Badminton">Badminton</option>
+                            <option value="Tennis">Tennis</option>
+                        </select>
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-6">
+                            <label class="form-label">Off-Peak Rate (&#8369;)</label>
+                            <input type="number" step="0.01" min="0" class="form-control" id="editHourlyRate" name="hourly_rate" required>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label">Peak Rate (&#8369;)</label>
+                            <input type="number" step="0.01" min="0" class="form-control" id="editPeakRate" name="peak_rate" required>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Status</label>
+                        <select class="form-select" id="editCourtStatus" name="status" required>
+                            <option value="Available">Available</option>
+                            <option value="Unavailable">Unavailable</option>
+                            <option value="Maintenance">Under Maintenance</option>
+                        </select>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100">Save Changes</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<footer class="bg-success text-white text-center py-4 mt-auto">
+    <p class="mb-0">&copy; 2026 COURT OF APPEAL. All rights reserved.</p>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="js/app.js"></script>
+<script src="js/admin_courts.js"></script>
+</body>
+</html>
+
+=== C:\xampp\htdocs\final_proj\Manage_Courts.php ===
+<?php
+require_once 'db.php';
+requireLogin('admin');
+
+if (isset($_GET['api'])) {
+    $sql = "SELECT c.court_id, c.venue_id, c.court_name, c.sport_type, c.hourly_rate, c.peak_rate, c.status, v.venue_name
+            FROM Courts c
+            INNER JOIN Venues v ON c.venue_id = v.venue_id
+            ORDER BY v.venue_id ASC, c.court_name ASC";
+    $stmt = sqlsrv_query($conn, $sql);
+    $courts = [];
+    if ($stmt) {
+        while ($row = sqlsrv_fetch_array($stmt, SQLSRV_FETCH_ASSOC)) {
+            $courts[] = $row;
+        }
+    }
+    jsonResponse(['courts' => $courts]);
+}
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $action  = $_POST['action'] ?? '';
+    $courtId = (int)($_POST['court_id'] ?? 0);
+    $venueId = (int)($_POST['venue_id'] ?? 0);
+    $name    = trim($_POST['court_name'] ?? '');
+    $sport   = trim($_POST['sport_type'] ?? 'Pickleball');
+    $rate    = (float)($_POST['hourly_rate'] ?? 0);
+    $peak    = (float)($_POST['peak_rate'] ?? $rate);
+    $status  = trim($_POST['status'] ?? 'Available');
+
+    if ($action === 'create' && $venueId > 0 && $name !== '') {
+        sqlsrv_query($conn, "INSERT INTO Courts (venue_id, court_name, sport_type, hourly_rate, peak_rate, status, created_at) VALUES (?, ?, ?, ?, ?, ?, GETDATE())", [$venueId, $name, $sport, $rate, $peak, $status]);
+        header("Location: Manage_Courts.html?success=Court+added");
+        exit;
+    }
+    if ($action === 'update' && $courtId > 0) {
+        sqlsrv_query($conn, "UPDATE Courts SET venue_id = ?, court_name = ?, sport_type = ?, hourly_rate = ?, peak_rate = ?, status = ? WHERE court_id = ?", [$venueId, $name, $sport, $rate, $peak, $status, $courtId]);
+        header("Location: Manage_Courts.html?success=Court+updated");
+        exit;
+    }
+    if ($action === 'delete' && $courtId > 0) {
+        sqlsrv_query($conn, "DELETE FROM Courts WHERE court_id = ?", [$courtId]);
+        header("Location: Manage_Courts.html?success=Court+deleted");
+        exit;
+    }
+}
+?>
+
+=== C:\xampp\htdocs\final_proj\Manage_OpenPlay.html ===
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manage Open Play - COURT OF APPEAL</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="Admin_style.css">
+</head>
+
+<body class="d-flex flex-column min-vh-100">
+
+<ul class="nav justify-content-center bg-success py-2 fs-5">
+    <li class="nav-item"><a class="nav-link text-white" href="Admin_DashBoard.html">Dashboard</a></li>
+    <li class="nav-item"><a class="nav-link text-white" href="Manage_Venues.html">Venues</a></li>
+    <li class="nav-item"><a class="nav-link text-white" href="Manage_Courts.html">Manage Courts</a></li>
+    <li class="nav-item"><a class="nav-link active fw-bold text-white" href="Manage_OpenPlay.html">Open Play</a></li>
+    <li class="nav-item"><a class="nav-link text-white" href="Manage_Bookings.html">Bookings</a></li>
+    <li class="nav-item"><a class="nav-link text-white" href="Manage_Schedules.html">Schedules</a></li>
+    <li class="nav-item"><a class="nav-link text-white" href="Logout.php">Logout</a></li>
+</ul>
+
+<div class="container py-5">
+    <h2 class="fw-bold">Manage Open Play Sessions</h2>
+    <p class="text-muted">Create Casual or Mixed Doubles Open Play events, set capacities, and manage participant rosters.</p>
+
+    <div id="alertBox"></div>
+
+    <div class="d-flex justify-content-between align-items-center my-4">
+        <h4>Scheduled Open Play Sessions</h4>
+        <button class="btn btn-success" data-bs-toggle="modal" data-bs-target="#createOpenPlayModal">+ Create Open Play Session</button>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table table-bordered table-hover bg-white">
+            <thead class="table-success">
+                <tr>
+                    <th>Session Title</th>
+                    <th>Mode</th>
+                    <th>Branch & Court</th>
+                    <th>Date & Time</th>
+                    <th>Slots (Joined / Max)</th>
+                    <th>Fee / Player</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody id="openPlayAdminBody">
+                <tr><td colspan="7" class="text-center py-3 text-muted">Loading Open Play sessions...</td></tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Create Open Play Modal -->
+<div class="modal fade" id="createOpenPlayModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header bg-success text-white">
+                <h5 class="modal-title">Create Open Play Session</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form action="Manage_OpenPlay.php" method="POST" class="row g-3">
+                    <input type="hidden" name="csrf_token" class="csrf-token-field" value="">
+                    <input type="hidden" name="action" value="create">
+                    <div class="col-md-8">
+                        <label class="form-label">Session Title</label>
+                        <input type="text" class="form-control" name="title" placeholder="e.g., Afternoon Casual Rally" required>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">Play Mode</label>
+                        <select class="form-select" name="session_type" required>
+                            <option value="Casual">Casual Open Play</option>
+                            <option value="Mixed Doubles">Mixed Doubles</option>
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Branch & Court</label>
+                        <select class="form-select court-select" name="court_id" required></select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Session Date</label>
+                        <input type="date" class="form-control" name="session_date" required>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">Start Time</label>
+                        <input type="time" class="form-control" name="start_time" value="16:00" required>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">End Time</label>
+                        <input type="time" class="form-control" name="end_time" value="18:00" required>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label">Max Slots</label>
+                        <input type="number" class="form-control" name="max_capacity" value="16" min="2" max="64" required>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label">Fee (&#8369;)</label>
+                        <input type="number" step="0.01" class="form-control" name="price_per_slot" value="200.00" min="0" required>
+                    </div>
+                    <div class="col-12">
+                        <button type="submit" class="btn btn-success w-100">Publish Open Play Session</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Edit Open Play Modal -->
+<div class="modal fade" id="editOpenPlayModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title">Edit Open Play Session</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form action="Manage_OpenPlay.php" method="POST" class="row g-3">
+                    <input type="hidden" name="csrf_token" class="csrf-token-field" value="">
+                    <input type="hidden" name="action" value="update">
+                    <input type="hidden" name="session_id" id="editSessionId">
+                    <div class="col-md-8">
+                        <label class="form-label">Session Title</label>
+                        <input type="text" class="form-control" id="editSessionTitle" name="title" required>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">Play Mode</label>
+                        <select class="form-select" id="editSessionType" name="session_type" required>
+                            <option value="Casual">Casual Open Play</option>
+                            <option value="Mixed Doubles">Mixed Doubles</option>
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Branch & Court</label>
+                        <select class="form-select court-select" id="editSessionCourt" name="court_id" required></select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Session Date</label>
+                        <input type="date" class="form-control" id="editSessionDate" name="session_date" required>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">Start Time</label>
+                        <input type="time" class="form-control" id="editSessionStart" name="start_time" required>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">End Time</label>
+                        <input type="time" class="form-control" id="editSessionEnd" name="end_time" required>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label">Max Slots</label>
+                        <input type="number" class="form-control" id="editSessionCapacity" name="max_capacity" min="2" max="64" required>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label">Fee (&#8369;)</label>
+                        <input type="number" step="0.01" class="form-control" id="editSessionPrice" name="price_per_slot" min="0" required>
+                    </div>
+                    <div class="col-12">
+                        <button type="submit" class="btn btn-primary w-100">Save Session Changes</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Participants Modal -->
+<div class="modal fade" id="participantsModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header bg-success text-white">
+                <h5 class="modal-title" id="participantsModalTitle">Session Participants</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="participantsModalBody">Loading participants...</div>
+        </div>
+    </div>
+</div>
+
+<footer class="bg-success text-white text-center py-4 mt-auto">
+    <p class="mb-0">&copy; 2026 COURT OF APPEAL. All rights reserved.</p>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="js/app.js"></script>
+<script src="js/admin_openplay.js"></script>
+</body>
+</html>
+
+=== C:\xampp\htdocs\final_proj\Manage_OpenPlay.php ===
+<?php
+require_once 'db.php';
+requireLogin('admin');
+
+if (isset($_GET['api'])) {
+    if (isset($_GET['participants_for'])) {
+        $sid = (int)$_GET['participants_for'];
+        $pSql = "SELECT op.participant_id, op.booking_ref, op.slots_reserved, op.guest_names, op.skill_preference, op.status, u.username, p.first_name, p.last_name
+                 FROM OpenPlayParticipants op
+                 INNER JOIN Users u ON op.user_id = u.user_id
+                 LEFT JOIN UserProfiles p ON u.user_id = p.user_id
+                 WHERE op.session_id = ? AND op.status = 'Joined'";
+        $pStmt = sqlsrv_query($conn, $pSql, [$sid]);
+        $list = [];
+        if ($pStmt) {
+            while ($row = sqlsrv_fetch_array($pStmt, SQLSRV_FETCH_ASSOC)) {
+                $list[] = $row;
+            }
+        }
+        jsonResponse(['participants' => $list]);
+    }
+
+    $sql = "SELECT s.session_id, s.court_id, s.title, s.session_type, s.session_date, s.start_time, s.end_time, s.max_capacity, s.price_per_slot, s.status,
+                   c.court_name, v.venue_name,
+                   ISNULL((SELECT SUM(slots_reserved) FROM OpenPlayParticipants p WHERE p.session_id = s.session_id AND p.status = 'Joined'), 0) AS joined_slots
+            FROM OpenPlaySessions s
+            INNER JOIN Courts c ON s.court_id = c.court_id
+            INNER JOIN Venues v ON c.venue_id = v.venue_id
+            ORDER BY s.session_date DESC, s.start_time ASC";
+    $stmt = sqlsrv_query($conn, $sql);
+    $sessions = [];
+    if ($stmt) {
+        while ($row = sqlsrv_fetch_array($stmt, SQLSRV_FETCH_ASSOC)) {
+            $row['session_date'] = formatSqlDate($row['session_date']);
+            $row['start_time']   = formatSqlTime($row['start_time']);
+            $row['end_time']     = formatSqlTime($row['end_time']);
+            $sessions[] = $row;
+        }
+    }
+    jsonResponse(['sessions' => $sessions]);
+}
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $action    = $_POST['action'] ?? '';
+    $sessionId = (int)($_POST['session_id'] ?? 0);
+    $courtId   = (int)($_POST['court_id'] ?? 0);
+    $title     = trim($_POST['title'] ?? '');
+    $type      = trim($_POST['session_type'] ?? 'Casual');
+    $date      = $_POST['session_date'] ?? '';
+    $start     = $_POST['start_time'] ?? '';
+    $end       = $_POST['end_time'] ?? '';
+    $cap       = (int)($_POST['max_capacity'] ?? 16);
+    $price     = (float)($_POST['price_per_slot'] ?? 200);
+
+    if ($action === 'create' && $courtId > 0 && $title !== '') {
+        sqlsrv_query($conn, "INSERT INTO OpenPlaySessions (court_id, title, session_type, session_date, start_time, end_time, max_capacity, price_per_slot, status, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'Open', GETDATE())", [$courtId, $title, $type, $date, $start, $end, $cap, $price]);
+        header("Location: Manage_OpenPlay.html?success=Open+Play+session+created");
+        exit;
+    }
+    if ($action === 'update' && $sessionId > 0) {
+        sqlsrv_query($conn, "UPDATE OpenPlaySessions SET court_id = ?, title = ?, session_type = ?, session_date = ?, start_time = ?, end_time = ?, max_capacity = ?, price_per_slot = ? WHERE session_id = ?", [$courtId, $title, $type, $date, $start, $end, $cap, $price, $sessionId]);
+        header("Location: Manage_OpenPlay.html?success=Open+Play+session+updated");
+        exit;
+    }
+    if ($action === 'delete' && $sessionId > 0) {
+        sqlsrv_query($conn, "DELETE FROM OpenPlayParticipants WHERE session_id = ?", [$sessionId]);
+        sqlsrv_query($conn, "DELETE FROM OpenPlaySessions WHERE session_id = ?", [$sessionId]);
+        header("Location: Manage_OpenPlay.html?success=Session+deleted");
+        exit;
+    }
+    if ($action === 'remove_participant') {
+        $partId = (int)($_POST['participant_id'] ?? 0);
+        sqlsrv_query($conn, "UPDATE OpenPlayParticipants SET status = 'Removed' WHERE participant_id = ?", [$partId]);
+        header("Location: Manage_OpenPlay.html?success=Participant+removed");
+        exit;
+    }
+}
+?>
+
+=== C:\xampp\htdocs\final_proj\Manage_Schedules.html ===
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manage Schedules - COURT OF APPEAL</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="Admin_style.css">
+</head>
+
+<body class="d-flex flex-column min-vh-100">
+
+<ul class="nav justify-content-center bg-success py-2 fs-5">
+    <li class="nav-item"><a class="nav-link text-white" href="Admin_DashBoard.html">Dashboard</a></li>
+    <li class="nav-item"><a class="nav-link text-white" href="Manage_Venues.html">Venues</a></li>
+    <li class="nav-item"><a class="nav-link text-white" href="Manage_Courts.html">Manage Courts</a></li>
+    <li class="nav-item"><a class="nav-link text-white" href="Manage_OpenPlay.html">Open Play</a></li>
+    <li class="nav-item"><a class="nav-link text-white" href="Manage_Bookings.html">Bookings</a></li>
+    <li class="nav-item"><a class="nav-link active fw-bold text-white" href="Manage_Schedules.html">Schedules</a></li>
+    <li class="nav-item"><a class="nav-link text-white" href="Logout.php">Logout</a></li>
+</ul>
+
+<div class="container py-5">
+    <h2 class="fw-bold">Manage Schedules & Maintenance Blocks</h2>
+    <p class="text-muted">Configure operating hours or block courts for maintenance and holidays.</p>
+
+    <div id="alertBox"></div>
+
+    <div class="card shadow-sm p-4 mt-4">
+        <h4 class="mb-3">Set Court Schedule / Block Hours</h4>
+
+        <form action="Manage_Schedules.php" method="POST">
+            <input type="hidden" name="csrf_token" class="csrf-token-field" value="">
+            <input type="hidden" name="action" value="save">
+
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label class="form-label">Select Court</label>
+                    <select class="form-select" id="scheduleCourtSelect" name="court_id" required></select>
+                </div>
+
+                <div class="col-md-6">
+                    <label class="form-label">Select Date</label>
+                    <input type="date" class="form-control" name="schedule_date" required>
+                </div>
+
+                <div class="col-md-4">
+                    <label class="form-label">Start Time</label>
+                    <input type="time" class="form-control" name="start_time" value="06:00" required>
+                </div>
+
+                <div class="col-md-4">
+                    <label class="form-label">End Time</label>
+                    <input type="time" class="form-control" name="end_time" value="22:00" required>
+                </div>
+
+                <div class="col-md-4">
+                    <label class="form-label">Schedule Status</label>
+                    <select class="form-select" name="status" required>
+                        <option value="Open">Open (Custom Hours)</option>
+                        <option value="Closed">Closed (Holiday / Unavailable)</option>
+                        <option value="Maintenance">Maintenance (Blocked)</option>
+                    </select>
+                </div>
+
+                <div class="col-md-12">
+                    <label class="form-label">Notes / Reason (Optional)</label>
+                    <input type="text" class="form-control" name="reason" placeholder="e.g., Net replacement, National Holiday, Floor resurfacing">
+                </div>
+            </div>
+
+            <button type="submit" class="btn btn-success mt-4">Save Schedule</button>
+        </form>
+    </div>
+
+    <h4 class="mt-5 mb-3">Configured Schedules & Blocks</h4>
+
+    <div class="table-responsive">
+        <table class="table table-bordered table-hover bg-white">
+            <thead class="table-success">
+                <tr>
+                    <th>Branch & Court</th>
+                    <th>Date</th>
+                    <th>Start Time</th>
+                    <th>End Time</th>
+                    <th>Status</th>
+                    <th>Reason</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody id="schedulesTableBody">
+                <tr><td colspan="7" class="text-center py-3 text-muted">Loading schedules...</td></tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<footer class="bg-success text-white text-center py-4 mt-auto">
+    <p class="mb-0">&copy; 2026 COURT OF APPEAL. All rights reserved.</p>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="js/app.js"></script>
+<script src="js/admin_schedules.js"></script>
+</body>
+</html>
+
+=== C:\xampp\htdocs\final_proj\Manage_Schedules.php ===
+<?php
+require_once 'db.php';
+requireLogin('admin');
+
+if (isset($_GET['api'])) {
+    $sql = "SELECT s.schedule_id, s.court_id, s.schedule_date, s.start_time, s.end_time, s.status, s.reason,
+                   c.court_name, v.venue_name
+            FROM CourtSchedules s
+            INNER JOIN Courts c ON s.court_id = c.court_id
+            INNER JOIN Venues v ON c.venue_id = v.venue_id
+            ORDER BY s.schedule_date DESC, s.start_time ASC";
+    $stmt = sqlsrv_query($conn, $sql);
+    $schedules = [];
+    if ($stmt) {
+        while ($row = sqlsrv_fetch_array($stmt, SQLSRV_FETCH_ASSOC)) {
+            $row['schedule_date'] = formatSqlDate($row['schedule_date']);
+            $row['start_time']    = formatSqlTime($row['start_time']);
+            $row['end_time']      = formatSqlTime($row['end_time']);
+            $schedules[] = $row;
+        }
+    }
+    jsonResponse(['schedules' => $schedules]);
+}
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $action = $_POST['action'] ?? '';
+    if ($action === 'save') {
+        $courtId = (int)($_POST['court_id'] ?? 0);
+        $date    = $_POST['schedule_date'] ?? '';
+        $start   = $_POST['start_time'] ?? '';
+        $end     = $_POST['end_time'] ?? '';
+        $status  = trim($_POST['status'] ?? 'Maintenance');
+        $reason  = trim($_POST['reason'] ?? '');
+
+        if ($courtId > 0 && $date !== '') {
+            sqlsrv_query($conn, "INSERT INTO CourtSchedules (court_id, schedule_date, start_time, end_time, status, reason, created_at) VALUES (?, ?, ?, ?, ?, ?, GETDATE())", [$courtId, $date, $start, $end, $status, $reason]);
+            header("Location: Manage_Schedules.html?success=Schedule+saved");
+            exit;
+        }
+    }
+    if ($action === 'delete') {
+        $schedId = (int)($_POST['schedule_id'] ?? 0);
+        sqlsrv_query($conn, "DELETE FROM CourtSchedules WHERE schedule_id = ?", [$schedId]);
+        header("Location: Manage_Schedules.html?success=Schedule+removed");
+        exit;
+    }
+}
+?>
+
+=== C:\xampp\htdocs\final_proj\Manage_Venues.html ===
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manage Venues - COURT OF APPEAL</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="Admin_style.css">
+</head>
+
+<body class="d-flex flex-column min-vh-100">
+
+<ul class="nav justify-content-center bg-success py-2 fs-5">
+    <li class="nav-item"><a class="nav-link text-white" href="Admin_DashBoard.html">Dashboard</a></li>
+    <li class="nav-item"><a class="nav-link active fw-bold text-white" href="Manage_Venues.html">Venues</a></li>
+    <li class="nav-item"><a class="nav-link text-white" href="Manage_Courts.html">Manage Courts</a></li>
+    <li class="nav-item"><a class="nav-link text-white" href="Manage_OpenPlay.html">Open Play</a></li>
+    <li class="nav-item"><a class="nav-link text-white" href="Manage_Bookings.html">Bookings</a></li>
+    <li class="nav-item"><a class="nav-link text-white" href="Manage_Schedules.html">Schedules</a></li>
+    <li class="nav-item"><a class="nav-link text-white" href="Logout.php">Logout</a></li>
+</ul>
+
+<div class="container py-5">
+    <h2 class="fw-bold">Manage Venues</h2>
+    <p class="text-muted">Manage ElderGreen Court branches stored in the database.</p>
+
+    <div id="alertBox"></div>
+
+    <div class="d-flex justify-content-between align-items-center my-4">
+        <h4>Registered Branches</h4>
+        <button class="btn btn-success" data-bs-toggle="modal" data-bs-target="#addVenueModal">+ Add New Venue</button>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table table-bordered table-hover bg-white">
+            <thead class="table-success">
+                <tr>
+                    <th>Venue ID</th>
+                    <th>Branch Name</th>
+                    <th>Location / Address</th>
+                    <th>Contact</th>
+                    <th>Courts Count</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody id="venuesTableBody">
+                <tr><td colspan="6" class="text-center py-3 text-muted">Loading venues...</td></tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Add Venue Modal -->
+<div class="modal fade" id="addVenueModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-success text-white">
+                <h5 class="modal-title">Add New Venue</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form action="Manage_Venues.php" method="POST">
+                    <input type="hidden" name="csrf_token" class="csrf-token-field" value="">
+                    <input type="hidden" name="action" value="create">
+                    <div class="mb-3">
+                        <label class="form-label">Branch Name</label>
+                        <input type="text" class="form-control" name="venue_name" placeholder="e.g., Cavite Indang" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Location / Address</label>
+                        <input type="text" class="form-control" name="location" placeholder="e.g., Indang, Cavite" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Contact Number</label>
+                        <input type="text" class="form-control" name="contact_number" placeholder="e.g., 0917-555-0101">
+                    </div>
+                    <button type="submit" class="btn btn-success w-100">Save Venue</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Edit Venue Modal -->
+<div class="modal fade" id="editVenueModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title">Edit Venue</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form action="Manage_Venues.php" method="POST">
+                    <input type="hidden" name="csrf_token" class="csrf-token-field" value="">
+                    <input type="hidden" name="action" value="update">
+                    <input type="hidden" name="venue_id" id="editVenueId">
+                    <div class="mb-3">
+                        <label class="form-label">Branch Name</label>
+                        <input type="text" class="form-control" id="editVenueName" name="venue_name" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Location / Address</label>
+                        <input type="text" class="form-control" id="editVenueLocation" name="location" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Contact Number</label>
+                        <input type="text" class="form-control" id="editVenueContact" name="contact_number">
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100">Update Venue</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<footer class="bg-success text-white text-center py-4 mt-auto">
+    <p class="mb-0">&copy; 2026 COURT OF APPEAL. All rights reserved.</p>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="js/app.js"></script>
+<script src="js/admin_venues.js"></script>
+</body>
+</html>
+
+=== C:\xampp\htdocs\final_proj\Manage_Venues.php ===
+<?php
+require_once 'db.php';
+requireLogin('admin');
+
+if (isset($_GET['api'])) {
+    $sql = "SELECT v.venue_id, v.venue_name, v.location, v.contact_number,
+                   (SELECT COUNT(*) FROM Courts c WHERE c.venue_id = v.venue_id) AS courts_count
+            FROM Venues v ORDER BY v.venue_id ASC";
+    $stmt = sqlsrv_query($conn, $sql);
+    $venues = [];
+    if ($stmt) {
+        while ($row = sqlsrv_fetch_array($stmt, SQLSRV_FETCH_ASSOC)) {
+            $venues[] = $row;
+        }
+    }
+    jsonResponse(['venues' => $venues]);
+}
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $action  = $_POST['action'] ?? '';
+    $venueId = (int)($_POST['venue_id'] ?? 0);
+    $name    = trim($_POST['venue_name'] ?? '');
+    $loc     = trim($_POST['location'] ?? '');
+    $contact = trim($_POST['contact_number'] ?? '');
+
+    if ($action === 'create' && $name !== '') {
+        sqlsrv_query($conn, "INSERT INTO Venues (venue_name, location, contact_number, created_at) VALUES (?, ?, ?, GETDATE())", [$name, $loc, $contact]);
+        header("Location: Manage_Venues.html?success=Venue+added");
+        exit;
+    }
+    if ($action === 'update' && $venueId > 0) {
+        sqlsrv_query($conn, "UPDATE Venues SET venue_name = ?, location = ?, contact_number = ? WHERE venue_id = ?", [$name, $loc, $contact, $venueId]);
+        header("Location: Manage_Venues.html?success=Venue+updated");
+        exit;
+    }
+    if ($action === 'delete' && $venueId > 0) {
+        sqlsrv_query($conn, "DELETE FROM Venues WHERE venue_id = ?", [$venueId]);
+        header("Location: Manage_Venues.html?success=Venue+deleted");
+        exit;
+    }
+}
+?>
+
+=== C:\xampp\htdocs\final_proj\SignIn.html ===
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Register - COURT OF APPEAL</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="SignIn_style.css">
+</head>
+
+<body class="d-flex flex-column min-vh-100" style="background: linear-gradient(rgba(15, 23, 20, 0.72), rgba(15, 23, 20, 0.78)), url('pickball.png') center/cover no-repeat fixed;">
+
+    <!-- Navigation Bar -->
+    <ul class="nav justify-content-center bg-success py-2 fs-5">
+      <li class="nav-item">
+        <a class="nav-link active text-white" aria-current="page" href="Home.html">Return to Home</a>
+      </li>
+      <li class="nav-item">
+        <a class="nav-link text-white" href="Login.html">Log-In</a>
+      </li>
+    </ul>
+
+    <!-- Registration Form Section -->
+    <section class="hero-section flex-grow-1 d-flex align-items-center" style="height: auto; min-height: 620px;">
+      <div class="hero-overlay w-100 py-5" style="background: transparent;">
+        <div class="container">
+          <div class="mx-auto p-4 rounded text-white shadow-lg" style="max-width: 750px; background-color: rgba(15, 23, 20, 0.88); border: 1px solid rgba(255,255,255,0.12);">
+            <h4 class="fw-bold mb-3">Create Player Account</h4>
+            <div id="alertBox"></div>
+
+            <form action="SignIn.php" method="POST" class="row g-3 text-white">
+              <input type="hidden" name="csrf_token" class="csrf-token-field" value="">
+
+              <div class="col-md-4">
+                <label for="firstName" class="form-label">First Name</label>
+                <input type="text" class="form-control" id="firstName" name="first_name" placeholder="Juan" required>
+              </div>
+
+              <div class="col-md-4">
+                <label for="lastName" class="form-label">Last Name</label>
+                <input type="text" class="form-control" id="lastName" name="last_name" placeholder="Dela Cruz" required>
+              </div>
+
+              <div class="col-md-4">
+                <label for="username" class="form-label">Username</label>
+                <div class="input-group">
+                  <span class="input-group-text">@</span>
+                  <input type="text" class="form-control" id="username" name="username" placeholder="juandc" required>
+                </div>
+              </div>
+
+              <div class="col-md-6">
+                <label for="email" class="form-label">Email Address</label>
+                <input type="email" class="form-control" id="email" name="email" placeholder="name@example.com" required>
+              </div>
+
+              <div class="col-md-6">
+                <label for="password" class="form-label">Password</label>
+                <input type="password" class="form-control" id="password" name="password" minlength="6" placeholder="Minimum 6 characters" required>
+              </div>
+
+              <div class="col-md-5">
+                <label for="city" class="form-label">City / Municipality</label>
+                <input type="text" class="form-control" id="city" name="city" placeholder="e.g., Dasma, Imus, Indang" required>
+              </div>
+
+              <div class="col-md-4">
+                <label for="state" class="form-label">Province / Region</label>
+                <select class="form-select" id="state" name="state" required>
+                  <option selected disabled value="">Choose...</option>
+                  <option value="Cavite">Cavite</option>
+                  <option value="Manila">Manila</option>
+                  <option value="Quezon">Quezon</option>
+                  <option value="Laguna">Laguna</option>
+                  <option value="Batangas">Batangas</option>
+                  <option value="Rizal">Rizal</option>
+                  <option value="Other">Other</option>
+                </select>
+              </div>
+
+              <div class="col-md-3">
+                <label for="zip" class="form-label">Zip Code</label>
+                <input type="text" class="form-control" id="zip" name="zip_code" placeholder="4114" required>
+              </div>
+
+              <div class="col-12">
+                <div class="form-check">
+                  <input class="form-check-input" type="checkbox" value="1" id="agreeTerms" name="agree_terms" required>
+                  <label class="form-check-label" for="agreeTerms">
+                    Agree to terms and conditions
+                  </label>
+                </div>
+              </div>
+
+              <div class="col-12">
+                <button class="btn btn-success px-4 fw-semibold" type="submit">Create Account</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="bg-success text-white text-center py-4 mt-auto">
+      <p class="mb-0">&copy; 2026 COURT OF APPEAL. All rights reserved.</p>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>
+
+=== C:\xampp\htdocs\final_proj\SignIn.php ===
+<?php
+require_once 'db.php';
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $firstName = trim($_POST['first_name'] ?? '');
+    $lastName  = trim($_POST['last_name'] ?? '');
+    $username  = trim($_POST['username'] ?? '');
+    $email     = trim($_POST['email'] ?? '');
+    $password  = $_POST['password'] ?? '';
+    $city      = trim($_POST['city'] ?? '');
+    $state     = trim($_POST['state'] ?? '');
+    $zip       = trim($_POST['zip_code'] ?? '');
+
+    if ($firstName === '' || $lastName === '' || $username === '' || $email === '' || strlen($password) < 6) {
+        header("Location: SignIn.html?error=Please+fill+all+required+fields+(min+6-char+password)");
+        exit;
+    }
+
+    $checkStmt = sqlsrv_query($conn, "SELECT user_id FROM Users WHERE username = ? OR email = ?", [$username, $email]);
+    if ($checkStmt && sqlsrv_fetch_array($checkStmt, SQLSRV_FETCH_ASSOC)) {
+        header("Location: SignIn.html?error=Username+or+email+is+already+registered");
+        exit;
+    }
+
+    $hash = password_hash($password, PASSWORD_DEFAULT);
+    $insertUser = "INSERT INTO Users (username, email, password_hash, role, created_at)
+                   OUTPUT INSERTED.user_id
+                   VALUES (?, ?, ?, 'player', GETDATE())";
+    $uStmt = sqlsrv_query($conn, $insertUser, [$username, $email, $hash]);
+
+    if ($uStmt && ($row = sqlsrv_fetch_array($uStmt, SQLSRV_FETCH_ASSOC))) {
+        $userId = (int)$row['user_id'];
+        $insertProfile = "INSERT INTO UserProfiles (user_id, first_name, last_name, city, state_province, zip_code, preferred_sport, skill_level, avatar_path, updated_at)
+                          VALUES (?, ?, ?, ?, ?, ?, 'Pickleball', 'Intermediate', 'images/default_avatar.svg', GETDATE())";
+        sqlsrv_query($conn, $insertProfile, [$userId, $firstName, $lastName, $city, $state, $zip]);
+
+        header("Location: Login.html?success=Account+created!+Please+log+in.");
+        exit;
+    }
+
+    header("Location: SignIn.html?error=Registration+failed.+Please+try+again.");
+    exit;
+}
+
+header("Location: SignIn.html");
+exit;
+?>
+
+=== C:\xampp\htdocs\final_proj\SignIn_style.css ===
+/* SignIn_style.css */
+body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+}
+
+=== C:\xampp\htdocs\final_proj\style.css ===
+/* style.css */
+body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+}
+.hero-section {
+    min-height: 75vh;
+}
+
+=== C:\xampp\htdocs\final_proj\User_Bookings.css ===
+/* User_Bookings.css */
+.card {
+    border-radius: 12px;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+.card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.08) !important;
+}
+.nav-tabs .nav-link.active {
+    border-bottom: 3px solid #198754;
+}
+
+=== C:\xampp\htdocs\final_proj\User_Home.css ===
+/* User_Home.css */
+body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+}
+.card {
+    border-radius: 12px;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+.card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.12) !important;
+}
+
+=== C:\xampp\htdocs\final_proj\User_Home.html ===
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ElderGreen Court | Player Home</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="User_Home.css">
+</head>
+
+<body class="d-flex flex-column min-vh-100" style="background: linear-gradient(rgba(15, 23, 20, 0.76), rgba(15, 23, 20, 0.82)), url('Homepage.webp') center/cover no-repeat fixed;">
+
+    <!-- Navigation Bar -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-success shadow-sm">
+      <div class="container">
+        <a class="navbar-brand fw-bold d-flex align-items-center" href="User_Home.html">
+          <img src="Court_Logo.png" onerror="this.style.display='none'" alt="ElderGreen Court Logo" height="36" class="me-2 d-inline-block align-middle bg-white rounded p-1">
+          ElderGreen Court
+        </a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
+          <span class="navbar-toggler-icon"></span>
+        </button>
+        
+        <div class="collapse navbar-collapse" id="navbarSupportedContent">
+          <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+            <li class="nav-item">
+              <a class="nav-link active" aria-current="page" href="User_Home.html">Home</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="Book_Court.html">Book a Court</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="#sessions">Open Play</a>
+            </li>
+            <li class="nav-item dropdown">
+              <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                Branches
+              </a>
+              <ul class="dropdown-menu" id="navBranchesMenu">
+                <li><span class="dropdown-item-text text-muted small">Loading branches...</span></li>
+              </ul>
+            </li>
+          </ul>
+
+          <div class="d-flex align-items-center gap-2">
+            <a href="Booking.html" class="btn btn-outline-light btn-sm">My Bookings</a>
+            <a href="User_profile.html" class="btn btn-light text-success fw-semibold btn-sm">Profile</a>
+            <button type="button" class="btn btn-outline-light btn-sm" data-bs-toggle="modal" data-bs-target="#logoutModal">
+              Log out
+            </button>
+          </div>
+        </div>
+      </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <section class="hero-section py-5">
+      <div class="hero-overlay" style="background: transparent;">
+        <div class="container">
+
+          <!-- Welcome Header -->
+          <div class="container text-center text-md-start mb-5 py-3">
+            <div class="row align-items-center">
+              <div class="col-lg-8">
+                <span class="badge bg-success mb-2" id="welcomeBadge">Welcome Back, Player!</span>
+                <h1 class="display-5 fw-bold text-white">Serve, Rally, and Own the Court.</h1>
+                <p class="lead text-white">Reserve private pickleball courts in seconds or join casual and mixed doubles Open Play sessions across our branches.</p>
+                <div class="d-flex flex-wrap gap-2 mt-3">
+                  <a href="Book_Court.html" class="btn btn-success btn-lg px-4 shadow">Reserve a Private Court</a>
+                  <a href="#sessions" class="btn btn-outline-light btn-lg px-4">Browse Open Play</a>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Session Types -->
+          <div id="sessions" class="mb-4">
+            <h3 class="fw-bold text-white mb-3">Choose Your Play Style</h3>
+            <div class="card-group shadow">
+              <div class="card">
+                <img src="pickball_casual.jpg" onerror="this.src='https://placehold.co/600x400/198754/ffffff?text=Private+Court+Rental'" class="card-img-top" alt="Private Court Rental">
+                <div class="card-body d-flex flex-column">
+                  <h5 class="card-title fw-bold">Private Court Rental</h5>
+                  <p class="card-text">Book an exclusive court by the hour for practice, solo drills, or private games with your friends.</p>
+                  <div class="mt-auto">
+                    <a href="Book_Court.html" class="btn btn-success w-100 mb-2">Check Court Availability</a>
+                    <p class="card-text"><small class="text-muted">Hourly slots from 6:00 AM â€“ 10:00 PM</small></p>
+                  </div>
+                </div>
+              </div>
+
+              <div class="card">
+                <img src="pickball_casual.jpg" onerror="this.src='https://placehold.co/600x400/198754/ffffff?text=Casual+Open+Play'" class="card-img-top" alt="Casual Open Play">
+                <div class="card-body d-flex flex-column">
+                  <h5 class="card-title fw-bold">Casual Open Play</h5>
+                  <p class="card-text">Drop in for friendly, relaxed rallies. Great for beginners, warm-ups, and meeting fellow players in the community.</p>
+                  <div class="mt-auto">
+                    <a href="Join_Casual.html" class="btn btn-outline-success w-100 mb-2">Join Casual</a>
+                    <p class="card-text"><small class="text-muted">Open to all skill levels</small></p>
+                  </div>
+                </div>
+              </div>
+
+              <div class="card">
+                <img src="pickball_Mixed.webp" onerror="this.src='https://placehold.co/600x400/198754/ffffff?text=Mixed+Doubles'" class="card-img-top" alt="Mixed Doubles Pickleball">
+                <div class="card-body d-flex flex-column">
+                  <h5 class="card-title fw-bold">Mixed Doubles</h5>
+                  <p class="card-text">Team up with a partner for fast-paced, strategic doubles action. Reserve solo or bring a partner.</p>
+                  <div class="mt-auto">
+                    <a href="Join_Mixed.html" class="btn btn-outline-success w-100 mb-2">Join Mixed Doubles</a>
+                    <p class="card-text"><small class="text-muted">Popular for weekend groups</small></p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- How It Works Section -->
+    <section class="bg-success py-5 border-top border-bottom">
+      <div class="container">
+        <h3 class="fw-bold text-white text-center mb-4">How Court Booking Works</h3>
+        <div class="row text-center g-4">
+          <div class="col-md-4">
+            <div class="p-4 bg-white rounded shadow-sm h-100">
+              <div class="fs-2 fw-bold text-success mb-2">1</div>
+              <h5 class="fw-bold">Select Venue & Mode</h5>
+              <p class="text-muted mb-0">Pick your preferred branch and choose between private court rental or Open Play.</p>
+            </div>
+          </div>
+          <div class="col-md-4">
+            <div class="p-4 bg-white rounded shadow-sm h-100">
+              <div class="fs-2 fw-bold text-success mb-2">2</div>
+              <h5 class="fw-bold">Pick Date & Time Slot</h5>
+              <p class="text-muted mb-0">Check real-time court availability and lock in your preferred playing window.</p>
+            </div>
+          </div>
+          <div class="col-md-4">
+            <div class="p-4 bg-white rounded shadow-sm h-100">
+              <div class="fs-2 fw-bold text-success mb-2">3</div>
+              <h5 class="fw-bold">Check In & Play</h5>
+              <p class="text-muted mb-0">Show your digital receipt and booking reference at the front desk.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Court Info & Operating Hours Section -->
+    <section class="py-5">
+      <div class="container">
+        <div class="row align-items-center bg-success text-white rounded p-4 p-md-5 shadow-sm">
+          <div class="col-md-8">
+            <h3 class="fw-bold">Operating Hours & Amenities</h3>
+            <p class="mb-2">Open Daily: <strong>6:00 AM â€“ 10:00 PM</strong> across all branches</p>
+            <p class="mb-0 small">Includes tournament-grade cushioned courts, LED night lighting, locker rooms, shower facilities, and a refreshment lounge.</p>
+          </div>
+          <div class="col-md-4 text-md-end mt-3 mt-md-0">
+            <a href="Court_Rates.html" class="btn btn-light text-success fw-bold px-4 py-2">View Court Rates</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Logout Confirmation Modal -->
+    <div class="modal fade" id="logoutModal" tabindex="-1" aria-labelledby="logoutModalLabel" aria-hidden="true">
+      <div class="modal-dialog modal-dialog-centered modal-sm">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h6 class="modal-title fw-bold" id="logoutModalLabel">Confirm Logout</h6>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+          <div class="modal-body small">
+            Are you sure you want to logout?
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+            <a href="Logout.php" class="btn btn-danger btn-sm">Yes, Log out</a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <footer class="bg-success text-white text-center py-4 mt-auto">
+      <div class="container">
+        <p class="mb-1 fw-semibold">ElderGreen Court</p>
+        <p class="mb-0 small">&copy; 2026 COURT OF APPEAL. All rights reserved.</p>
+      </div>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>
+
+=== C:\xampp\htdocs\final_proj\user_profile.css ===
+/* user_profile.css */
+.card {
+    border-radius: 12px;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+.card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.08) !important;
+}
+
+=== C:\xampp\htdocs\final_proj\User_profile.html ===
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ElderGreen Court | Player Profile</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="user_profile.css">
+</head>
+
+<body class="d-flex flex-column min-vh-100 bg-light">
+
+    <!-- Navigation Bar -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-success shadow-sm">
+      <div class="container">
+        <a class="navbar-brand fw-bold d-flex align-items-center" href="User_Home.html">
+          <img src="Court_Logo.png" onerror="this.style.display='none'" alt="ElderGreen Court Logo" height="36" class="me-2 d-inline-block align-middle bg-white rounded p-1">
+          ElderGreen Court
+        </a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarSupportedContent">
+          <span class="navbar-toggler-icon"></span>
+        </button>
+        
+        <div class="collapse navbar-collapse" id="navbarSupportedContent">
+          <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+            <li class="nav-item"><a class="nav-link" href="User_Home.html">Home</a></li>
+            <li class="nav-item"><a class="nav-link" href="Book_Court.html">Book a Court</a></li>
+            <li class="nav-item"><a class="nav-link" href="User_Home.html#sessions">Open Play</a></li>
+          </ul>
+
+          <div class="d-flex align-items-center gap-2">
+            <a href="Booking.html" class="btn btn-outline-light btn-sm">My Bookings</a>
+            <a href="User_profile.html" class="btn btn-light text-success fw-semibold btn-sm active">Profile</a>
+            <button type="button" class="btn btn-outline-light btn-sm" data-bs-toggle="modal" data-bs-target="#logoutModal">Log out</button>
+          </div>
+        </div>
+      </div>
+    </nav>
+
+    <!-- Main Profile Content -->
+    <main class="container my-5">
+      <div id="alertBox"></div>
+
+      <form action="User_profile.php" method="POST" enctype="multipart/form-data">
+        <input type="hidden" name="csrf_token" class="csrf-token-field" value="">
+
+        <div class="row g-4">
+          <div class="col-lg-4">
+            <div class="card shadow-sm border-0 text-center p-4">
+              <div class="mb-3">
+                <img id="avatarPreview" src="images/default_avatar.svg" alt="Player Avatar" class="rounded-circle border border-3 border-success object-fit-cover" style="width: 130px; height: 130px;">
+              </div>
+              <h4 class="fw-bold mb-1" id="displayFullName">Player Name</h4>
+              <p class="text-muted small mb-2" id="displayUsername">@username &bull; Player Account</p>
+              <div class="mb-3">
+                <span class="badge bg-success" id="displaySport">Pickleball</span>
+                <span class="badge bg-secondary" id="displaySkill">Intermediate</span>
+              </div>
+              <hr>
+              <div class="d-grid gap-2">
+                <label for="avatarUpload" class="btn btn-outline-success btn-sm">Choose New Avatar</label>
+                <input type="file" id="avatarUpload" name="avatar" class="d-none" accept="image/png,image/jpeg,image/webp">
+                <small class="text-muted">JPG, PNG, or WEBP (Max 2MB)</small>
+              </div>
+            </div>
+          </div>
+
+          <div class="col-lg-8">
+            <div class="card shadow-sm border-0">
+              <div class="card-header bg-white py-3">
+                <h5 class="fw-bold mb-0 text-success">Profile Information</h5>
+              </div>
+              <div class="card-body p-4">
+                <div class="row g-3">
+                  <div class="col-md-6">
+                    <label for="firstName" class="form-label fw-semibold">First Name</label>
+                    <input type="text" class="form-control" id="firstName" name="first_name" required>
+                  </div>
+
+                  <div class="col-md-6">
+                    <label for="lastName" class="form-label fw-semibold">Last Name</label>
+                    <input type="text" class="form-control" id="lastName" name="last_name" required>
+                  </div>
+
+                  <div class="col-md-6">
+                    <label for="email" class="form-label fw-semibold">Email Address</label>
+                    <input type="email" class="form-control" id="email" name="email" required>
+                  </div>
+
+                  <div class="col-md-6">
+                    <label for="phone" class="form-label fw-semibold">Contact Number</label>
+                    <input type="tel" class="form-control" id="phone" name="phone" placeholder="e.g., 0917-555-0192">
+                  </div>
+
+                  <div class="col-md-4">
+                    <label for="preferredBranch" class="form-label fw-semibold">Preferred Branch</label>
+                    <select class="form-select venue-dropdown" id="preferredBranch" name="preferred_venue_id" data-placeholder="Any Branch">
+                      <option value="">Any Branch</option>
+                    </select>
+                  </div>
+
+                  <div class="col-md-4">
+                    <label for="preferredSport" class="form-label fw-semibold">Preferred Sport</label>
+                    <select class="form-select" id="preferredSport" name="preferred_sport">
+                      <option value="Pickleball">Pickleball</option>
+                      <option value="Badminton">Badminton</option>
+                      <option value="Tennis">Tennis</option>
+                    </select>
+                  </div>
+
+                  <div class="col-md-4">
+                    <label for="skillLevel" class="form-label fw-semibold">Skill Level</label>
+                    <select class="form-select" id="skillLevel" name="skill_level">
+                      <option value="Beginner">Beginner</option>
+                      <option value="Intermediate">Intermediate</option>
+                      <option value="Advanced">Advanced</option>
+                    </select>
+                  </div>
+
+                  <div class="col-12">
+                    <label for="bio" class="form-label fw-semibold">Player Bio / Play Style Notes</label>
+                    <textarea class="form-control" id="bio" name="bio" rows="3" placeholder="Tell other players about your preferred match format..."></textarea>
+                  </div>
+                </div>
+
+                <div class="d-flex justify-content-end gap-2 mt-4">
+                  <button type="submit" class="btn btn-success px-4">Save Changes</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </form>
+    </main>
+
+    <!-- Logout Modal -->
+    <div class="modal fade" id="logoutModal" tabindex="-1" aria-hidden="true">
+      <div class="modal-dialog modal-dialog-centered modal-sm">
+        <div class="modal-content">
+          <div class="modal-header"><h6 class="modal-title fw-bold">Confirm Logout</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+          <div class="modal-body small">Are you sure you want to logout?</div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+            <a href="Logout.php" class="btn btn-danger btn-sm">Yes, Log out</a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <footer class="bg-success text-white text-center py-4 mt-auto">
+      <div class="container">
+        <p class="mb-1 fw-semibold">ElderGreen Court</p>
+        <p class="mb-0 small">&copy; 2026 COURT OF APPEAL. All rights reserved.</p>
+      </div>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="js/app.js"></script>
+    <script src="js/profile.js"></script>
+</body>
+</html>
+
+=== C:\xampp\htdocs\final_proj\User_profile.php ===
+<?php
+require_once 'db.php';
+requireLogin();
+$userId = (int)$_SESSION['user_id'];
+
+if (isset($_GET['api'])) {
+    $sql = "SELECT u.user_id, u.username, u.email, u.role,
+                   p.first_name, p.last_name, p.phone, p.preferred_venue_id, p.preferred_sport, p.skill_level, p.bio, p.avatar_path
+            FROM Users u
+            LEFT JOIN UserProfiles p ON u.user_id = p.user_id
+            WHERE u.user_id = ?";
+    $stmt = sqlsrv_query($conn, $sql, [$userId]);
+    $profile = $stmt ? sqlsrv_fetch_array($stmt, SQLSRV_FETCH_ASSOC) : [];
+    jsonResponse(['profile' => $profile]);
+}
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $firstName = trim($_POST['first_name'] ?? '');
+    $lastName  = trim($_POST['last_name'] ?? '');
+    $email     = trim($_POST['email'] ?? '');
+    $phone     = trim($_POST['phone'] ?? '');
+    $venueId   = ($_POST['preferred_venue_id'] ?? '') !== '' ? (int)$_POST['preferred_venue_id'] : null;
+    $sport     = trim($_POST['preferred_sport'] ?? 'Pickleball');
+    $skill     = trim($_POST['skill_level'] ?? 'Intermediate');
+    $bio       = trim($_POST['bio'] ?? '');
+
+    if ($email !== '') {
+        sqlsrv_query($conn, "UPDATE Users SET email = ? WHERE user_id = ?", [$email, $userId]);
+    }
+
+    $avatarSql = "";
+    $params = [$firstName, $lastName, $phone, $venueId, $sport, $skill, $bio];
+
+    if (!empty($_FILES['avatar']['name']) && $_FILES['avatar']['error'] === UPLOAD_ERR_OK) {
+        $ext = strtolower(pathinfo($_FILES['avatar']['name'], PATHINFO_EXTENSION));
+        if (in_array($ext, ['jpg', 'jpeg', 'png', 'webp'], true)) {
+            $dest = "images/avatar_" . $userId . "_" . time() . "." . $ext;
+            if (move_uploaded_file($_FILES['avatar']['tmp_name'], $dest)) {
+                $avatarSql = ", avatar_path = ?";
+                $params[] = $dest;
+            }
+        }
+    }
+
+    $params[] = $userId;
+    $updSql = "UPDATE UserProfiles
+               SET first_name = ?, last_name = ?, phone = ?, preferred_venue_id = ?, preferred_sport = ?, skill_level = ?, bio = ?, updated_at = GETDATE()
+               $avatarSql
+               WHERE user_id = ?";
+    sqlsrv_query($conn, $updSql, $params);
+    $_SESSION['full_name'] = trim($firstName . ' ' . $lastName);
+
+    header("Location: User_profile.html?success=Profile+updated+successfully");
+    exit;
+}
+?>
+
